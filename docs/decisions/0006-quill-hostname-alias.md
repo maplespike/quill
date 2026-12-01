@@ -1,6 +1,13 @@
+---
+last-reviewed: 2026-12-01
+status: active
+---
+
 # 0006 — Quill hostname alias migration (Phase D)
 
 **Status:** ACCEPTED (2026-07-02)
+
+> **Implementation note (2026-12-01).** References below to a Traefik Ingress or `k8s/base/*` describe the retired LAN path. The live LAN edge is `nginx-rp`, and `quill.maplespike.ca` is served by `quill-portal:8080` through the Cloudflare Tunnel. See [`docs/ROUTING.md`](../ROUTING.md).
 **Date:** 2026-07-02
 **Owner:** j_kro
 **Driver:** ADR 0005 (Quill product name) Phase D row marked "Highest — Cloudflare token policy blocks." The legacy `mcp.maplespike.{ca,lan}` and `data.maplespike.ca` hostnames still resolve to the data-layer MCP server, but they're now misnamed ("mcp" reads as Model Context Protocol, not as the canonical product surface; "data" reads as the old "data-fabric" framing that Quill replaces). This ADR records the migration to canonical `quill.maplespike.{ca,lan}` with backward-compat redirects so existing bookmarks and integrations don't break.

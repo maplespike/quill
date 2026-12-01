@@ -1,7 +1,12 @@
+---
+last-reviewed: 2026-12-01
+status: active
+---
+
 # Deployment Guide
 
 > **Local development:** Docker Compose via `scripts/dev-up.sh` (this guide).
-> **Production:** Nix-generated K8s manifests (`nix build .#saas-manifests` → `kubectl apply -f result/manifests.yaml`) + Cloudflare Tunnel expose `*.maplespike.ca` on the single-node k3s cluster (`nexus`). See `docs/K8S-NIX-MANIFESTS.md` and `docs/deploy-to-k3s.md`.
+> **Production:** ArgoCD renders `charts/quill` + `values-prod.yaml` into the `maplespike` namespace on the single-node k3s cluster (`nexus`). A Cloudflare Tunnel exposes `*.maplespike.ca`. See [docs/deploy-to-k3s.md](./deploy-to-k3s.md) and the chart values.
 
 ## Current Deployment: Docker Compose
 
@@ -12,8 +17,10 @@ MapleSpike runs locally using Docker Compose with three main services:
 | Service | Port | Description |
 |---------|------|-------------|
 | **API Server** | 8082 | REST API with Bearer auth, rate limiting |
-| **MCP Server** | 3001 | Model Context Protocol server (stdio/SSE) |
+| **MCP Server** | 3001 | Model Context Protocol server (stdio/SSE/streamable HTTP) |
 | **Portal** | 8080 | Developer portal and documentation (Astro static + `server.py`) |
+| **Redis** | 6379 | Cache and rate-limit backend (falls back to in-process when unset) |
+| **Ingest** | — | `quill-ingest` scheduled ingestion runner (no listener) |
 
 ### Quick Start
 
@@ -23,7 +30,7 @@ The preferred recipe lives in the repo-root README under **Running the local dev
 # Build all packages (host-side; image build also runs pnpm install internally)
 pnpm run build
 
-# Bring the stack up — auto-bootstraps .env, builds images, waits for /v1/health
+# Bring the stack up — auto-bootstraps .env, builds images, waits for /health
 ./scripts/dev-up.sh
 
 # Or detached (return immediately; useful in tmux or CI)
@@ -64,7 +71,7 @@ pnpm build
 pnpm run dev  # Starts on http://localhost:8082
 
 # Test API endpoints
-curl http://localhost:8082/v1/health
+curl http://localhost:8082/health
 curl -H "Authorization: Bearer maplespike-dev-key" \
   "http://localhost:8082/v1/gov/search?q=housing&limit=5"
 ```
@@ -159,29 +166,22 @@ pnpm run build
 
 ## Production K8s Deployment (LIVE)
 
-The production cluster is a **single-node k3s** on `nexus` (NixOS 26.11, k3s v1.36.1). The canonical deploy path is Nix-first — there is no `k8s/base/` (that path was retired; the reference manifests live in `k8s/maplespike/` and are kept in lockstep with the Nix generator):
+The production cluster is a **single-node k3s** on `nexus`. Production is GitOps-managed:
 
-```bash
-# Generate the single manifest bundle from Nix (source of truth)
-nix build .#saas-manifests -L
+1. ArgoCD renders [`charts/quill`](../charts/quill) with [`values-prod.yaml`](../charts/quill/values-prod.yaml) into the `maplespike` namespace (`selfHeal` and `prune` enabled).
+2. `.github/workflows/deploy-prod.yml` runs `scripts/pin-images.sh` (build, SBOM, import into the in-cluster registry) and `scripts/apply-image-pins.mjs` (write digests and tags), commits the pins, then waits for the sync.
+3. `kubectl get app -n argocd quill` must report `Synced` / `Healthy`.
 
-# Sync the cluster to it
-kubectl apply -f result/manifests.yaml
+The chart runs `quill-api`, `quill-mcp`, `quill-portal`, `quill-ingest` CronJobs, `quill-search`, `quill-redis`, the backup CronJob, and `cloudflared`. `scripts/deploy.sh` remains a manual helper; it is not the production path.
 
-# Or one-shot
-nix run .#deploy-saas
-```
+Key operational facts:
 
-The bundle contains 14 resources: `maplespike` + `ai-inference` + `cloudflared` namespaces, the canonical Calico GNP (`k8s/gnp-default-deny.yaml`, read via `builtins.readFile` — includes TCP+UDP 7844 for the cloudflared edge), the `cloudflared` Deployment + ConfigMap (2 replicas, protocol http2, **pinned ClusterIP upstreams** — see below), the three service Deployments + pinned-ClusterIP Services, and a LAN Traefik Ingress.
+- **Image pins live in `values-prod.yaml`** (`images.<svc>.digest` plus a commit tag). The `:latest` tag is never deployed.
+- **Cloudflared upstreams are literal pinned ClusterIPs**, not DNS names; its Go resolver returns NXDOMAIN for `*.svc.cluster.local`, which turns the tunnel into edge 502s.
+- **`cloudflared` runs in its own namespace**; the API NetworkPolicy admits it by label.
+- **Public `/metrics` returns 404.** API metrics listen on 9464, MCP on 9465, search on 9466. NetworkPolicy admits scrapes only from the `monitoring` namespace.
 
-Key operational facts (2026-08-10):
-
-- **Image tags are pinned per service in `flake.nix`** (`apiTag`/`mcpTag`/`portalTag`), NOT `latest`. The cluster's `deny-latest-tag-deployments` ValidatingAdmissionPolicy rejects `:latest`. Push new images operator-side with `nix run .#push-images` before applying.
-- **All Deployments carry `securityContext`** (`runAsNonRoot: true`, `runAsUser/Group: 1001`, `allowPrivilegeEscalation: false`) — required by the `require-resources-and-security-deployments` admission policy.
-- **Cloudflared upstreams are literal pinned ClusterIPs**, NOT DNS names — cloudflared's Go resolver NXDOMAINs `*.svc.cluster.local`, which regresses the tunnel to edge 502s.
-- `cloudflared` runs in its own `cloudflared` namespace (label `app.kubernetes.io/name: cloudflared` gates API NetworkPolicy ingress).
-
-See `docs/deploy-to-k3s.md` for the from-scratch walkthrough. CI enforces manifest correctness in `.github/workflows/nix-build.yml` (job `saas-manifests`) and deploys via `.github/workflows/deploy-prod.yml`.
+CI validates chart correctness in `.github/workflows/nix-setup.yml` and the chart tests; deployment runs through `.github/workflows/deploy-prod.yml`.
 
 ## Monitoring and Logs
 
@@ -200,10 +200,10 @@ docker compose logs -f portal
 
 ### Health Checks
 ```bash
-# API server health
-curl http://localhost:8082/v1/health
+# API server health (canonical; /v1/health is an alias)
+curl http://localhost:8082/health
 
-# MCP server health (if available)
+# MCP server health (public, no key required)
 curl http://localhost:3001/health
 
 # Portal health
@@ -271,7 +271,7 @@ When moving to production:
 
 ## Next Steps
 
-- See `ROADMAP.md` for deployment phases
+- See `ROADMAP.md` for remaining phases
 - Review `packages/docs/guide/` for API documentation
 - Check `packages/docs/api/` for endpoint details
-- Monitor `docs/STALE-CONTENT-SUMMARY.md` for outstanding issues
+- Run `node scripts/docs-staleness.mjs` for documents whose review date has lapsed

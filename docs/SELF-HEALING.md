@@ -5,7 +5,7 @@ status: archived
 
 # Self-Healing CI/CD
 
-**Status:** ARCHIVED — This document described infrastructure that was never built.
+**Status:** ARCHIVED 2026-12-01 — This document described infrastructure that was never built. The current deploy path is `charts/quill` rendered by ArgoCD; see [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 ## What actually exists
 

@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-10-20
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -44,7 +44,9 @@ spec:
       targetPort: 3001
 ```
 
-**Cluster endpoint:** `http://quill-mcp.ai-inference.svc.lan:3001/sse`
+**Public endpoint:** `https://mcp.maplespike.ca/sse`
+
+SSE, `/messages`, and `/mcp` require `Authorization: Bearer <api key>`. `GET /health` stays public. The in-cluster address (`quill-mcp.maplespike.svc.cluster.local:3001`) is not reachable from outside the cluster.
 
 ## Configuration
 
@@ -53,7 +55,7 @@ spec:
 Start the MCP server in SSE mode:
 
 ```bash
-npm run start:sse
+pnpm start:sse
 ```
 
 This launches the server on port 3001 with SSE transport enabled.
@@ -68,7 +70,7 @@ Configure any MCP client to use the SSE URL:
 {
   "mcpServers": {
     "maplespike": {
-      "url": "http://quill-mcp.ai-inference.svc.lan:3001/sse"
+      "url": "https://mcp.maplespike.ca/sse"
     }
   }
 }
@@ -78,7 +80,7 @@ Configure any MCP client to use the SSE URL:
 
 Add MCP Server:
 - **Type:** `url`
-- **URL:** `http://quill-mcp.ai-inference.svc.lan:3001/sse`
+- **URL:** `https://mcp.maplespike.ca/sse`
 
 ## Request Flow
 
@@ -139,7 +141,7 @@ tool surface, and every tool call is refused.
 The SSE server exposes a health endpoint:
 
 ```bash
-curl http://quill-mcp.ai-inference.svc.lan:3001/health
+curl https://mcp.maplespike.ca/health
 ```
 
 ## Troubleshooting
@@ -148,11 +150,11 @@ curl http://quill-mcp.ai-inference.svc.lan:3001/health
 
 ```bash
 # Verify the server is reachable
-curl -v http://quill-mcp.ai-inference.svc.lan:3001/health
+curl -v https://mcp.maplespike.ca/health
 
 # Check for firewall or network policies
-kubectl -n ai-inference get pods -l app=quill-mcp
-kubectl -n ai-inference logs deployment/quill-mcp
+kubectl -n maplespike get pods -l app=quill-mcp
+kubectl -n maplespike logs deployment/quill-mcp
 ```
 
 ### Connection Drops

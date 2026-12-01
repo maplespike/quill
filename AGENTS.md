@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-09-21
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -7,33 +7,33 @@ status: active
 
 > **Mission**: Build the Library of Alexandria for Canadian public data — 150+ modules covering every federal, provincial, territorial, and municipal source.
 > **Data-layer MCP product:** [Quill](./docs/products/quill.md) (see ADR [0005](./docs/decisions/0005-quill-product-name.md)).
-> **Current metrics**: [docs/metrics.json](./docs/metrics.json) — 207 modules, **184 MCP tools** (runtime `getAllTools()` in `packages/quill-mcp/src/tools/index.ts` + 6 WDI + 3 Comtrade adapter expansions), **~221K lines TS** (221,431 exactly — see metrics.json), 14 packages. The auto-generator `scripts/generate-metrics.mjs` now parses `getAllTools()` directly post-fix; prior runs underreported.
+> **Current metrics**: [docs/metrics.json](./docs/metrics.json) — 207 modules, **186 MCP tools** (177 single-tool entries in `getAllTools()` + 6 WDI + 3 Comtrade adapter expansions), **247,270 lines of TypeScript** across 1,748 files, 14 packages. The auto-generator `scripts/generate-metrics.mjs` parses `getAllTools()` directly; `node scripts/check-count-consistency.mjs` enforces agreement.
 
 Quick reference for agents working in this repo. Don't guess — check here first.
 
 ---
 
-## Status (live as of 2026-08-11)
+## Status (last probe 2026-08-11)
 
-> **Stable.** All 4 cluster nodes `Ready`. Cloudflare tunnel healthy (2026.7.1). All auth methods operational. Stripe billing configured in **live** mode (STRIPE_ENV=live since 2026-09-22).
+> **Stable** as of the last probe (2026-08-11). Public endpoints returned 200/301/401 as expected on 2026-08-10. Stripe billing is in **live** mode (`STRIPE_ENV=live` since 2026-09-22). Live cluster state changes between probes: treat this section as a snapshot and re-check with `curl -sI` plus `kubectl get pods -n maplespike -o wide`.
 
 **Public site:** https://quill.maplespike.ca/ — all 22 main nav routes (`/`, `/explorer`, `/agents`, `/pricing`, `/docs`, `/signup`, `/api-explorer`, `/changelog`, `/signal`, `/watcher`, `/blog`, `/contact`, `/citation`, `/ask`, `/status`, `/privacy`, `/terms`, `/workspace`, `/dashboard`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`) return `200 OK` directly from the pod. Three paths return `404` by design: `/fr/` (trailing-slash variant; see Known Issues), `/login`, `/oauth` (never implemented). **Via the cloudflared tunnel, all public endpoints verified 200/301/401-as-expected on 2026-08-10**: portal `/` and `/verify` (public claim-verify page) 200; API `/health`, `/v1/status`, `/v1/claims/latest` 200 and `/v1/claims/verify/{hash}` live; MCP `/health` 200 and `/sse` 401 (auth-gated).
 
-> **Install paths (all defined in this repo; production cluster ships via Nix manifests + Kustomize, not via any of these install paths directly).** The Nix-first build (`flake.nix`) is the source of truth and emits OCI images, K8s manifests, and Podman quadlets. The **canonical registry is the operator-host registry `quill-<svc>`** (was `ghcr.io/reverb256/quill/<svc>` pre-2026-07-10 systemic flip; GHCR push is dormant). Compatible layers ship alongside for self-hosters:
+> **Install paths (all defined in this repo).** Production ships the Helm chart [`charts/quill`](./charts/quill) through ArgoCD. Images are built by `scripts/pin-images.sh` and pulled from the in-cluster registry `registry.registry.svc.cluster.local:5000/quill/<svc>`, digest-pinned in `charts/quill/values-prod.yaml`. The Nix build (`flake.nix`) and its Podman quadlets remain supported for self-hosters; GHCR push is retired. Compatible layers ship alongside:
 > 1. `selfhost.sh` / `nix run .#selfhost up` — Podman Quadlets via Nix (rootless, no registry needed). Install path documented.
-> 2. `docker compose up -d` or `podman compose up -d` (`docker-compose.yml` at repo root) — standard Docker/Compose path. **OPERATOR-ONLY post-flip**: targets the operator-host registry. External self-hosters without registry access should use path 1 (nix self-host) or build images locally first (`nix build .#quill-<svc>-image && podman load < result`).
+> 2. `docker compose up -d` or `podman compose up -d` (`docker-compose.yml` at repo root) — standard Docker/Compose path. It pulls `nexus:5000/quill-*`, which only resolves on the operator network. External self-hosters should use path 1 (nix self-host) or build images locally first (`nix build .#quill-<svc>-image && podman load < result`).
 > 3. `render.yaml` Blueprint — Render.com deploy. **DEPRECATED post-flip** (Render can't reach the operator registry); kept as a CfT template only. Use path 1 or path 2.
-> 4. `helm install quill charts/quill/` — Helm 3 chart (Chart.yaml + values-prod.yaml + 8 templates present) pointing at the operator-host registry; production cluster currently runs the Nix-generated manifests + Kustomize namePrefix, NOT this chart. Templates contain Helm `{{ }}` syntax; bare-Python YAML cannot validate them; install `helm` and run `helm template charts/quill` first before any `helm install`.
+> 4. `helm install quill charts/quill/` — the Helm 3 chart that ArgoCD renders in production. Templates contain Helm `{{ }}` syntax; bare-Python YAML cannot validate them. Install `helm` and run `helm template charts/quill` before any `helm install`.
 > 5. `wrangler pages deploy packages/portal/dist --project-name quill` — Cloudflare Pages for the static portal (requires adding `pages_build_output_dir` to a Pages-flavor `wrangler.toml` and `wrangler pages project create quill` first; tracked separately from the existing `quill-edge` Worker). Unaffected by the registry flip.
-> 6. `nix run .#push-images` — publishes the Nix-built OCI images to the operator registry `quill-{api,mcp,portal}:<TAG>,<COMMIT>` (default `TAG=stable`); run on the operator host. The GHCR push path is RETIRED.
+> 6. `scripts/pin-images.sh` — builds, SBOMs, imports, and pins each service into the in-cluster registry (the write path `deploy-prod.yml` uses). `nix run .#push-images` is the legacy Nix-era equivalent.
 
-> Production cluster mirrors images from the operator registry (`quill-<svc>:build-<ts>` convention); `nix run .#push-images` is the path to single-source so all six install paths converge on the same registry.
+> Production consumes the digest pins in `charts/quill/values-prod.yaml` (`images.<svc>.digest` plus a commit tag). `scripts/pin-images.sh` and `scripts/apply-image-pins.mjs` are the single source for those pins.
 
 **Browser rendering (lightpanda CLI):** For JS-rendered data sources — sites that ship an empty SSR shell and only populate meaningful HTML after client hydration (PBO Nuxt at `pbo-dpb.ca`, several provincial regulator portals, SEDI public listings) — pipeline-core ships `packages/pipeline-core/src/utils/browser-fetch.ts`, a thin wrapper around the `lightpanda` CLI binary (https://lightpanda.io). It spawns `lightpanda fetch --dump <fmt> <url>` per call and returns the post-render DOM as a string with the same shape as `httpGet()`. **The binary is not packaged with the OCI images** — operators install it on the host (default `LIGHTPANDA_BIN`; self-hosters pull the precompiled release from `github.com/lightpanda-io/lightpanda/releases`). No ingestion module is wired to `browserFetch()` yet — the wrapper exists so individual fetchers can opt in behind a feature flag per file. A `__MAPLESPIKE_MOCK_BROWSER` flag (mirrors `__MAPLESPIKE_MOCK_FETCH` in `utils/http.ts`) short-circuits the subprocess to canned HTML in unit tests.
 
-**Home lab cluster (`k3s`):** Single-node control plane (NixOS, k3s v1.36.1). Active deployments in `maplespike` namespace: `quill-api`, `quill-mcp`, `quill-portal` (pinned image tags from flake.nix, NOT `latest` — the `deny-latest-tag-deployments` admission policy rejects it). `cloudflared` runs in the separate `cloudflared` namespace (2 replicas, protocol http2, dials pinned ClusterIPs). Old `maplespike-*` deployments deleted; all traffic routes through quill-* services. Verifying pod placement: `kubectl get pod -n maplespike -o wide`.
+**Home lab cluster (`k3s`):** Single-node control plane (NixOS). Workloads in the `maplespike` namespace: `quill-api`, `quill-mcp`, `quill-portal`, `quill-search`, `quill-redis`, plus `quill-ingest` CronJobs and the backup CronJob. Every image is digest-pinned in `charts/quill/values-prod.yaml`; the `deny-latest-tag-deployments` admission policy rejects `:latest`. `cloudflared` runs in the separate `cloudflared` namespace (2 replicas, protocol http2, dials pinned ClusterIPs). Verify pod placement with `kubectl get pod -n maplespike -o wide`.
 
-**Deployed images (pinned in flake.nix, 2026-08-11):** `quill-api:2026-08-10-9` (quill_ key rename + QUILL_DB_PATH binding fix), `quill-mcp:2026-08-10-4` (eurostat removal + normalizeProvince fix), `quill-portal:2026-08-10-3` (ThreadingHTTPServer + explorer fix). **These pins MUST track live rollouts** — a canonical `nix build .#saas-manifests` that pins an older tag regresses the cluster. All three deployments use `imagePullPolicy: IfNotPresent` (images are pinned tags in the local containerd store).
+**Deployed images:** pinned per service in [`charts/quill/values-prod.yaml`](./charts/quill/values-prod.yaml) as `images.<svc>.digest` plus a commit tag (`api`, `mcp`, `portal`, `ingest`, `search`). `scripts/pin-images.sh` builds, scans, imports, and pins; `deploy-prod.yml` commits the pins and waits for ArgoCD. All workloads use `imagePullPolicy: IfNotPresent`. Nix tags in `flake.nix` are the legacy path, not the live pins.
 
 ---
 
@@ -240,7 +240,7 @@ Internet → Cloudflare Tunnel (cloudflared pod in k3s)
   │   ├→ Qdrant — vector search for RAG
   │   ├→ Astral Key (proxy) — Web3 SIWE + FIDO2 passkey auth
   │   └→ BYOK middleware — users bring their own AI key
-  └→ mcp.maplespike.ca                   → Quill  (:3001) — [Quill](./docs/products/quill.md) data-layer MCP server (184 tools, incl. `x402-deposit`)
+  └→ mcp.maplespike.ca                   → Quill  (:3001) — [Quill](./docs/products/quill.md) data-layer MCP server (186 tools, incl. `x402-deposit`)
 ```
 
 For LAN access: **`quill.lan`** (portal), **`api.quill.lan`** (API), **`mcp.quill.lan`** (MCP) — the product's own LAN identity, served by the nexus `nginx-rp` edge (wildcard `CN=*.lan` cert; source `media-k8s/configmap-nginx.yaml`; DNS in nexus unbound `local-dns.conf`). Public addresses stay under the MapleSpike brand (`quill.maplespike.ca`, `api.maplespike.ca`, `mcp.maplespike.ca`). See [docs/ROUTING.md](./docs/ROUTING.md).
@@ -253,15 +253,16 @@ For LAN access: **`quill.lan`** (portal), **`api.quill.lan`** (API), **`mcp.quil
 |---------|-------------|-------|------------------|------------|
 | `pipeline-core` | `dist/index.js` | `tsc -b` | `node --test` (tsx) | No |
 | `quill-mcp` *(Quill, ADR 0005)* | `dist/cli.js` (bin: `quill-mcp`) | `tsc -b` | `node --test` (tsx) | No |
-| `api-server` | `dist/dev-server.js` | `tsc -b` | `node --test` (tsx) | No |
+| `api-server` | `dist/index.js` (dev: `dist/dev-server.js`) | `tsc -b` | `node --test` (tsx) | No |
 | `engine` | `src/index.ts` | `tsc` | `vitest` (no config file) | No |
-| `sdk` | `dist/index.js` (tsup, CJS+ESM) | `tsup` | `pnpm build && tsx --test` | Yes (npm) |
-| `legal-core` | `dist/index.js` (tsup) | `tsup` | — | Yes (npm) |
-| `legislation` | `dist/index.js` (tsup) | `tsup` | — | Yes (npm) |
+| `sdk` | `dist/index.js` (tsup, CJS+ESM) | `tsup` | `pnpm build && tsx --test` | No — npm registry 404; build from source |
+| `legal-core` | `dist/index.js` (tsup) | `tsup` | — | No — npm registry 404; build from source |
+| `legislation` | `dist/index.js` (tsup) | `tsup` | — | No — npm registry 404; build from source |
 | `sdk-python` | `quill/__init__.py` | `python -m build` | — | Yes (PyPI) |
 | `portal` | `.` (Astro static + `server.py` runtime) | `astro build` | — | No |
 | `database` | `dist/index.js` | `tsc -b` (better-sqlite3 via `node:sqlite` BUILTIN at runtime) | `node --test` (tsx) | No |
 | `notification-service` | `dist/index.js` | `tsc -b` | `node --test` (tsx) | No |
+| `i18n` | `dist/index.js` | `tsc -b` | `tsx --test` | No |
 | `create-module` | `dist/cli.js` (bin) | `tsc -b` | — | No |
 | `docs` | `src/index.md` | VitePress | — | No |
 
@@ -373,17 +374,16 @@ age --decrypt /home/j_kro/.config/maplespike-treasury/treasury.keys.age
 | `packages/api-server/src/routes/ai-settings.ts` | BYOK provider resolution |
 | `packages/api-server/src/response.ts` | CORS origins, response envelope |
 | `Dockerfile` | Multi-stage build (portal stage is `python:3.13-slim`; api/mcp stages are `node:24-bookworm-slim`) |
-| `k8s/base/` | Kustomize base manifests |
-| `k8s/base/kustomization.yaml` | Includes 6 resources + image overrides (`localhost/...`) |
-| `k8s/base/15-ingress-lan.yaml` | LAN ingress (Traefik class) |
-| `k8s/base/17-portal-service.yaml` | Portal Deployment + Service |
-| `k8s/base/05-cloudflared.yaml` | Cloudflare Tunnel pod. The live tunnel UUID is in the `cloudflared-config` ConfigMap — get it via `kubectl get cm cloudflared-config -n maplespike -o yaml \| yq '.data \| to_entries \| .[].value' \| grep -E '^tunnel:'` (or any plaintext grep over the same `get`). The DEPLOY-CHECKLIST.md example UUID is illustrative, not authoritative. |
+| `charts/quill/templates/` | Workloads ArgoCD renders in production |
+| `charts/quill/values-prod.yaml` | Production image digest pins, env, ingress, tunnel config |
+| `charts/quill/templates/deployments.yaml` | API, MCP, and portal Deployments + Services |
+| `charts/quill/templates/cloudflared.yaml` | Cloudflare Tunnel config. The live tunnel UUID is in the cluster `cloudflared-config` ConfigMap: `kubectl get cm -n maplespike cloudflared-config -o yaml`. No example UUID in this repo is authoritative. |
 | `docs/ROUTING.md` | Split-hostname routing matrix + bootstrap order |
 | `docs/DEPLOYMENT.md` | Local dev (docker-compose) and prod cutover recipes |
-| `DEPLOY-CHECKLIST.md` | Step-by-step maplespike.ca production launch checklist |
 | `secrets/README.md` | SOPS+age workflow |
 | `scripts/dev-up.sh` | Docker compose wrapper for the dev stack |
-| `scripts/deploy.sh` | End-to-end image build + kustomize apply + verify |
+| `scripts/pin-images.sh` | Build, SBOM, import, and pin every service image |
+| `scripts/deploy.sh` | Manual deploy helper; not the production path |
 | `scripts/sops-sync-k8s.sh` | Decrypt secrets/*.yaml and apply to k3s |
 
 ---
@@ -450,7 +450,7 @@ not a flaky check.
 ## Document hygiene
 
 - **`AGENTS.md` is the source of truth.** Sibling `AGENTS.html` is an outdated static snapshot (Jul 3, 2026); do not edit.
-- **Counts that align (as of 2026-09-17):** module count **207** — `scripts/generate-metrics.mjs` now prefers the runtime `getAllModules()` count; previously it counted the unquoted `modulePath: string;` interface field in `registry.ts`, overstating the total by one (correction detailed in CHANGELOG [Unreleased] and `docs/metrics.json`). MCP tool count **184** from `getAllTools()`. `README.md`, `AGENTS.md`, `ROADMAP.md`, `docs/metrics.json`, and the generated discovery artifacts (`agent-card.json`, `server-cards.json`, `agents.json`) all reflect these numbers. Enforcement: `node scripts/check-count-consistency.mjs` fails if any published count disagrees with `docs/metrics.json` or the runtime registry; `node packages/portal/scripts/check-agent-discovery.mjs` validates the discovery artifacts. If a caller sees drift, run both first.
+- **Counts that align (as of 2026-12-01):** module count **207** (runtime `getAllModules()`); MCP tool count **186** (177 single-tool entries + 6 WDI + 3 Comtrade). `README.md`, `AGENTS.md`, `ROADMAP.md`, `docs/metrics.json`, and the generated discovery artifacts (`agent-card.json`, `server-cards.json`, `agents.json`) reflect these numbers. Enforcement: `node scripts/check-count-consistency.mjs` fails if any published count disagrees with `docs/metrics.json` or the runtime registry; `node packages/portal/scripts/check-agent-discovery.mjs` validates the discovery artifacts; `scripts/docs-fixer.mjs` reads `docs/metrics.json` rather than carrying its own copy, and documents are data-driven: no count in `README.md` or the other living docs is hand-maintained. `node scripts/docs-fixer.mjs --check` (wired into `docs-validation.yml` and `pnpm test:docs`) fails on any count that disagrees with `docs/metrics.json`; run `node scripts/docs-fixer.mjs --write` to restore the canonical numbers, never edit them by hand. That script also fails when a root Markdown file is neither count-gated nor listed as uncounted or as a record. `node scripts/check-doc-paths.mjs` fails when a living document names an in-repo path or root document that does not exist. If a caller sees drift, run all four first.
 - **Live route / pod state** changes between probes (cloudflared flap, etcd flap). Treat the Status section as a *recent snapshot*. To refresh: `curl -sI https://quill.maplespike.ca/<route>` + `kubectl get pods -n maplespike -o wide`.
 
 

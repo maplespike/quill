@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -49,7 +49,7 @@ The portal is a pure static site (HTML + CSS + JS). No build step required.
 | Environment | Platform | Status |
 |-------------|----------|--------|
 | **Dev** (current) | K3s cluster (LAN) — Python http.server on port 3000 | Active |
-| **Production** (current) | K3s cluster (nginx) — auto-deployed via CI/CD | Active |
+| **Production** (current) | K3s cluster (`server.py`) — ArgoCD-synced chart | Active |
 | **Future** | GitHub Pages — workflow ready at `.github/workflows/deploy-portal.yml` | Planned |
 
 **Future live deploy:** Make the repo public → enable Pages → merge to main to deploy to GitHub Pages.

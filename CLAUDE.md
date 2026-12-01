@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-10-14
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -14,7 +14,7 @@ pnpm run build
 ## Dev workflow
 ```bash
 pnpm --filter @maplespike/pipeline-core run build
-cd packages/quill-mcp && pnpm start           # Quill (MCP server) stdio mode — see docs/products/quill.md
+cd packages/quill-mcp && pnpm start           # Quill (MCP server) stdio mode (dist/cli.js) — see docs/products/quill.md
 cd packages/api-server && pnpm run dev          # API on :8082
 cd packages/portal && pnpm dev                  # Public site on :4321
 ```

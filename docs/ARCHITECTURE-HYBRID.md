@@ -1,4 +1,11 @@
+---
+last-reviewed: 2026-12-01
+status: archived
+---
+
 # MapleSpike Hybrid Architecture
+
+> **ARCHIVED.** This page described a Cloudflare Workers + D1 hybrid that was never built. The current reference is [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐

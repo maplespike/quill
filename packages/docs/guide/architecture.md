@@ -1,17 +1,19 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
 # Architecture
 
-MapleSpike is built as a monorepo with 10+ packages, deployed on a self-hosted K3s cluster. This page describes the system architecture, data flow, and component relationships.
+> Counts and ports on this page mirror `docs/metrics.json`. The canonical reference is [`docs/ARCHITECTURE.md`](../../../docs/ARCHITECTURE.md).
+
+MapleSpike is built as a 14-package monorepo deployed on a self-hosted K3s cluster. This page describes the system architecture, data flow, and component relationships.
 
 ## System Diagram
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│                    K3s Cluster (nginx — maplespike.lan)        │
+│                    K3s Cluster (nginx-rp — quill.lan)        │
 │  ┌──────────┐  ┌───────────┐  ┌──────────┐  ┌─────────────┐ │
 │  │  Landing  │  │ Dashboard │  │   Docs   │  │  llms.txt   │ │
 │  │  Page     │  │ (cards)   │  │ (API ref) │  │  (AI info)  │ │
@@ -22,7 +24,7 @@ MapleSpike is built as a monorepo with 10+ packages, deployed on a self-hosted K
 │                    K3s Cluster (nexus)                        │
 │                                                               │
 │  ┌──────────────────────────────────────────────────────┐    │
-│  │  API Server (port 8084)                              │    │
+│  │  API Server (port 8082)                              │    │
 │  │  ┌──────────┐ ┌──────────┐ ┌────────────────────┐   │    │
 │  │  │  Auth    │ │  Rate    │ │  Route Dispatcher   │   │    │
 │  │  │  Middle- │ │  Limit   │ │  /v1/*              │   │    │
@@ -31,7 +33,7 @@ MapleSpike is built as a monorepo with 10+ packages, deployed on a self-hosted K
 │  │  ┌──────────────────────────────────────────────┐   │    │
 │  │  │  pipeline-core (ingestion, curation, verify)  │   │    │
 │  │  │  ┌─────────┐ ┌──────────┐ ┌──────────────┐   │   │    │
-│ │ │ │ 88+ │ │ Citation │ │ SQLite │ │ │ │
+│ │ │ │ 207 │ │ Citation │ │ SQLite │ │ │ │
 │  │  │  │ Modules │ │ SHA-256  │ │  DB (data)    │   │   │    │
 │  │  │  └─────────┘ └──────────┘ └──────────────┘   │   │    │
 │  │  │  ┌─────────┐ ┌──────────┐                    │   │    │
@@ -42,9 +44,9 @@ MapleSpike is built as a monorepo with 10+ packages, deployed on a self-hosted K
 │  └──────────────────────────────────────────────────────┘    │
 │                                                               │
 │  ┌──────────────────────────────────────────────────────┐    │
-│  │  MCP Server (SSE, port 3001)                        │    │
+│  │  MCP Server (SSE + streamable HTTP, port 3001)                        │    │
 │  │  ┌──────────────────────────────────────────────┐   │    │
-│ │ │ 34 Tools (query_gov_data, search_*, ai_*) │ │ │
+│ │ │ 186 tools (search_*, fact_check, resolve_entity, …) │ │ │
 │  │  └──────────────────────────────────────────────┘   │    │
 │  │  ┌──────────────────────────────────────────────┐   │    │
   │  │  │  AI Gateway (chat, embed)                     │   │    │
@@ -70,10 +72,10 @@ FETCH ──→ PARSE ──→ PERSIST ──→ SEARCH ──→ PRESENT
 
 | Layer | Description | Status |
 |-------|-------------|--------|
-| **Fetch** | HTTP/API fetchers for each module — CKAN, StatCan WDS, RSS, HTML | ✅ All 142 modules fetch data |
+| **Fetch** | HTTP/API fetchers for each module — CKAN, StatCan WDS, RSS, HTML | ✅ All 207 modules fetch data |
 | **Parse** | Data parsing into typed records with normalization | ✅ All modules parse into typed records |
 | **Persist** | SQLite database storage with upsert semantics | ✅ All modules persist via shared SQLite |
-| **Search** | MCP search tools querying pipeline-core DB | ✅ All 34 tools wired to real DB queries |
+| **Search** | MCP search tools querying pipeline-core DB | ✅ 186 tools wired to the DB or an upstream source |
 | **Present** | Dashboard and presentation layer | 🟡 Static HTML — needs wiring to live API |
 
 ## Integration Points
@@ -99,7 +101,7 @@ FETCH ──→ PARSE ──→ PERSIST ──→ SEARCH ──→ PRESENT
 
 ### pipeline-core (`@maplespike/pipeline-core`)
 
-The core library containing all 126 ingestion modules. Each module follows a consistent pattern:
+The core library containing 203 ingestion directories (207 registered modules). Each module follows a consistent pattern:
 
 ```
 Module/
@@ -128,7 +130,7 @@ Features:
 
 ### MCP Server (`@maplespike/quill-mcp`)
 
-Model Context Protocol server with 34 tools. Transport:
+Model Context Protocol server with 186 tools. Transport: stdio, SSE, and streamable HTTP.
 - **stdio** — For local development / desktop apps
 - **SSE** (Server-Sent Events) — For hosted / cluster deployment
 
@@ -142,9 +144,9 @@ All tools return real data from pipeline-core via the API server client.
 ## Infrastructure
 
 - **Host**: Self-hosted K3s cluster (nexus)
-- **No Cloudflare, no D1, no KV** — Everything runs on the cluster
-- **Portal**: K3s cluster static site (HTML/CSS/JS) — nginx
-- **Domain**: maplespike.lan (internal), maplespike.ca (future)
+- **Cloudflare Tunnel only** — public traffic terminates at Cloudflare and reaches the cluster through `cloudflared`; no Workers, D1, or KV.
+- **Portal**: K3s ClusterIP Service serving Astro output through `server.py`
+- **Domains**: `quill.maplespike.ca` (public), `quill.lan` (internal)
 
 ## Scalability
 

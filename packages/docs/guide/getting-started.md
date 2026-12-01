@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -72,7 +72,7 @@ All API responses follow a standard envelope:
 ### Check Health
 
 ```bash
-curl https://api.maplespike.ca/v1/health
+curl https://api.maplespike.ca/health
 ```
 
 Response:
@@ -109,15 +109,20 @@ curl -X POST https://api.maplespike.ca/v1/ai_ask \
 
 Configure your `claude_desktop_config.json`:
 
+Hosted SSE requires a bearer key. Local stdio needs no key.
+
 ```json
 {
   "mcpServers": {
     "maplespike": {
-      "url": "http://quill-mcp.lan:3001/sse"  <!-- internal for local dev; use public MCP endpoint when available -->
+      "url": "https://mcp.maplespike.ca/sse",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
 }
 ```
+
+For local stdio, point the host at `node /absolute/path/to/quill/packages/quill-mcp/dist/cli.js` after a build.
 
 Then ask Claude: *"Search House of Commons committees for recent mentions of 'carbon tax'"*
 
@@ -125,6 +130,6 @@ Then ask Claude: *"Search House of Commons committees for recent mentions of 'ca
 
  - Read the [Quickstart](./quickstart) for a 5-minute walkthrough with curl examples
  - See the [API Endpoints](/api/endpoints) for the full API catalog
- - Browse the [MCP Tools](/mcp/tools) for all 129 available tools
+ - Browse the [MCP Tools](/mcp/tools) for all 186 available tools
  - Check [Authentication](./authentication) for all auth methods
  - Review [Billing & Limits](./billing) for tier information

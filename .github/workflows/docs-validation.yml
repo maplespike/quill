@@ -9,6 +9,13 @@ on:
       - "packages/*/README.md"
       - "docs/**/*.md"
       - "docs/metrics.json"
+      # The gates themselves: a change to a checker must be exercised, or a
+      # broken edit stays invisible until some unrelated document changes.
+      - "scripts/docs-fixer.mjs"
+      - "scripts/check-doc-paths.mjs"
+      - "scripts/check-count-consistency.mjs"
+      - "package.json"
+      - ".github/workflows/docs-validation.yml"
   push:
     branches: [main, prod]
     paths:
@@ -17,6 +24,11 @@ on:
       - "packages/*/README.md"
       - "docs/**/*.md"
       - "docs/metrics.json"
+      - "scripts/docs-fixer.mjs"
+      - "scripts/check-doc-paths.mjs"
+      - "scripts/check-count-consistency.mjs"
+      - "package.json"
+      - ".github/workflows/docs-validation.yml"
   workflow_dispatch:
 
 concurrency:
@@ -155,7 +167,22 @@ jobs:
             echo "::warning::metrics.json missing claims:$MISSING"
           fi
 
-      # ── Check 4: Status field in AGENTS.md ──────────────────────
+      # ── Check 4: Living documents vs the repository ────────────
+      # The README and the other living docs carry no numbers of their own:
+      # every count must equal docs/metrics.json. Editing a number by hand
+      # fails here until docs-fixer --write puts the canonical value back.
+      # check-doc-paths then rejects a named path or root document that does
+      # not exist. Both run on plain node: the fork path has no pnpm.
+      - name: "Check living documents against metrics and paths"
+        id: counts-check
+        run: |
+          echo "## 🔢 Documentation Claims Check" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          node scripts/docs-fixer.mjs --check
+          node scripts/check-doc-paths.mjs
+          node scripts/check-count-consistency.mjs
+
+      # ── Check 5: Status field in AGENTS.md ──────────────────────
       - name: "Check AGENTS.md status"
         if: github.event_name == 'pull_request'
         run: |
@@ -191,4 +218,5 @@ jobs:
           echo "| Metadata coverage | ${{ steps.metadata-check.outputs.passed }}/${{ steps.metadata-check.outputs.total }} files ✅ |" >> $GITHUB_STEP_SUMMARY
           echo "| TODO density | ✅ Checked |" >> $GITHUB_STEP_SUMMARY
           echo "| Metrics alignment | ✅ Checked |" >> $GITHUB_STEP_SUMMARY
+          echo "| Doc counts vs docs/metrics.json | ${{ steps.counts-check.outcome || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
           echo "| AGENTS.md status | ✅ Checked |" >> $GITHUB_STEP_SUMMARY

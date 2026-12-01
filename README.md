@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -27,7 +27,7 @@ status: active
 
 > **Repo rename note (2026-07):** Working-directory renamed `maplespike/` → `quill/`. Product-level identifiers (container images, K8s resources, Nix outputs, Helm chart) are now `quill-*`. Brand-level identifiers — the **GitHub remote** (`git@github.com:maplespike/quill.git`), `@maplespike/*` npm scope, `maplespike.ca` domain, `*.maplespike.lan` DNS, K8s namespace `maplespike`, PostgreSQL user — are preserved. See [ADR 0007](./docs/decisions/0007-repo-rename.md) for the full decision record and [CHANGELOG.md](./CHANGELOG.md) for the executed diff.
 >
-> **Current metrics:** [docs/metrics.json](./docs/metrics.json) — 207 modules, **185 MCP tools** (incl. `x402-deposit`), ~220K lines TS, 14 packages.
+> **Current metrics:** [docs/metrics.json](./docs/metrics.json) — 207 modules, **186 MCP tools** (incl. `x402-deposit`), 247,270 lines of TypeScript across 1,748 files, 14 packages.
 
 ---
 
@@ -65,8 +65,12 @@ quill/
 │   ├── engine/           # Entity resolution, graph building, signals, briefs
 │   ├── portal/           # Developer portal & landing page (Astro + React + Tailwind)
 │   ├── api-server/       # REST API gateway (auth, rate limits, usage)
-│   ├── quill-mcp/        # Quill — data-layer MCP server (✅ 185 tools (incl. `x402-deposit`), all live)
-│   ├── sdk/              # TypeScript client library (@maplespike/sdk)
+│   ├── quill-mcp/        # Quill — data-layer MCP server (186 tools incl. `x402-deposit`)
+│   ├── database/         # Storage layer (`node:sqlite`)
+│   ├── i18n/             # en/fr message catalogues
+│   ├── notification-service/ # Watchlist and email delivery
+│   ├── create-module/    # Scaffolding CLI for new ingestion modules
+│   ├── sdk/              # TypeScript client library (@maplespike/sdk, built from source)
 │   ├── sdk-python/       # Python client library (`quill-sdk` on PyPI)
 │   ├── legal-core/       # Legal data SDK
 │   └── legislation/      # Legislation XML parser
@@ -84,7 +88,7 @@ quill/
 ## Build Plan (7 Phases)
 
 ```
-pipeline-core ──→ SQLite DB ──→ MCP server (185 live tools (incl. `x402-deposit`)) ──→ Dashboard / Console
+pipeline-core ──→ SQLite DB ──→ MCP server (186 tools incl. `x402-deposit`) ──→ Dashboard / Console
      │                                                             │
      └── Engine reads same DB ──→ briefs/signals ─────────────────┘
                                                                      │
@@ -95,7 +99,7 @@ pipeline-core ──→ SQLite DB ──→ MCP server (185 live tools (incl. `x
 |-------|------|--------|
 | 1 | **Shared DB** — D1 interface → `better-sqlite3` wrapper, schema migration | ✅ DONE |
 | 2 | **Wire Ingestion** — corporate CSV parse + DB insert, influence real queries | ✅ DONE |
-| 3 | **Wire MCP** — 185 tools (incl. `x402-deposit`) all returning real DB results | ✅ DONE |
+| 3 | **Wire MCP** — 186 tools (incl. `x402-deposit`) reading the shared DB or upstream sources | ✅ DONE |
 | 4 | **Engine integration** — entity resolution + brief gen reads shared DB | ✅ DONE |
 | 5 | **Live Dashboard** — hits MCP/API for live data | ✅ DONE |
 | 6 | **SaaS / Public API** — Stripe + crypto + Interac billing, developer console | 🟡 Stripe live (checkout, webhooks, portal, expiry reconciliation); crypto/Interac pending |
@@ -123,7 +127,7 @@ cd packages/quill-mcp
 pnpm start
 ```
 
-**All 185 MCP tools return real data** — committees, corporate, influence, and government data are all searchable via the SQLite database. No external database configuration required for MCP tools.
+**All 186 MCP tools return data** — most query the shared SQLite database; the rest fetch their upstream source directly. No external database configuration is required for MCP tools.
 
 **For full deployment guide, see [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)**
 
@@ -151,7 +155,7 @@ port-mapping and fallback behaviour drift across v1 and v2.
 
 ```bash
 # First run: builds images if needed, boots in the foreground,
-# waits for /v1/health to respond, then tails logs.
+# waits for /health to respond, then tails logs.
 ./scripts/dev-up.sh
 
 # Detached — returns immediately (useful in tmux or CI).
@@ -194,11 +198,11 @@ The smoke test first waits (up to 60s) for the bootstrap endpoints (`$API_URL/v1
 
 | Check | Endpoint | Expects |
 |-------|----------|---------|
-| API health | `GET /v1/health` | `200` with a `status` field |
-| API modules | `GET /v1/modules` | non-empty `modules[]` |
+| API health | `GET /v1/health` (alias of `/health`) | `200` with a `status` field |
+| API modules | `GET /v1/export/modules` | non-empty module list |
 | API OpenAPI | `GET /v1/openapi.json` | valid OpenAPI 3.x doc |
 | Portal index | `GET /` | HTML containing `maplespike` or `<html` |
-| MCP health | `GET /healthz` | `2xx` or `3xx` |
+| MCP health | `GET /health` | `2xx` or `3xx` |
 
 Exit codes:
 
@@ -246,11 +250,9 @@ Stop the entire stack with `./scripts/dev-up.sh --down`.
 
 ## Deployment
 
-> **Current Deployment:** Docker Compose for local development via `./scripts/dev-up.sh` (API: :8082, MCP: :3001, Portal: :8080)
+> **Local development:** Docker Compose via `./scripts/dev-up.sh` (API :8082, MCP :3001, Portal :8080).
 >
-> **Planned:** K8s deployment in ROADMAP.md Phase 3
->
-> **Container images:** `quill-mcp:dev`, `quill-api:dev`, `quill-portal:dev`
+> **Production:** ArgoCD renders [`charts/quill`](./charts/quill) with [`values-prod.yaml`](./charts/quill/values-prod.yaml) into the `maplespike` namespace. Images are digest-pinned per service from the in-cluster registry `registry.registry.svc.cluster.local:5000/quill/<svc>`; `scripts/pin-images.sh` writes the pins and `deploy-prod.yml` commits them. A Cloudflare Tunnel exposes `quill.maplespike.ca`, `api.maplespike.ca`, and `mcp.maplespike.ca`.
 
 The authoritative contributor recipe is **[Running the local development stack & smoke test](#running-the-local-development-stack--smoke-test)** above — use `scripts/dev-up.sh` and `scripts/e2e-smoke.sh` instead of raw `docker-compose up -d` (the v1 binary is not installed on hosts that ship only the `docker compose` plugin).
 
@@ -260,7 +262,7 @@ For production-grade deployment notes, see [docs/DEPLOYMENT.md](./docs/DEPLOYMEN
 - ✅ Docker Compose — Working (local development via `scripts/dev-up.sh`)
 - ✅ Cloudflare Tunnel — Live for `quill.maplespike.ca` / `api.maplespike.ca` / `mcp.maplespike.ca`
 - ✅ Cloudflare Pages — Live for `maplespike.ca` + `www.maplespike.ca` (brand site)
-- 🟡 Production cutover — Track in [ROADMAP.md](./ROADMAP.md) Phase 4 (Mosaic deploy + Stripe live + cronjobs + secrets)
+- ✅ Production K3s — ArgoCD-synced `charts/quill` in the `maplespike` namespace; Stripe is in live mode.
 
 All backend data stays on Canadian infrastructure with zero external cloud spend.
 
@@ -268,15 +270,19 @@ All backend data stays on Canadian infrastructure with zero external cloud spend
 
 ## CI/CD
 
-GitHub Actions drives the two-environment deployment model:
+GitHub Actions drives build, test, and release:
 
-| Branch | Workflow | Action |
-|--------|----------|--------|
-| `main` | CI (ci.yml) | Run tests on every push |
-| `main` | Deploy Dev (deploy-dev.yml) | Build + deploy to `maplespike-dev` namespace |
-| `prod` | Deploy Prod (deploy-prod.yml) | Build + deploy to `quill-prod` namespace |
+| Workflow | Trigger | Action |
+|----------|---------|--------|
+| `ci.yml` | push / PR to `main` | Build, test, and run the repository gates |
+| `deploy-prod.yml` | release / manual | `scripts/pin-images.sh` builds and imports images, `scripts/apply-image-pins.mjs` writes the digests, then waits for the ArgoCD sync |
+| `deploy-docs.yml`, `deploy-portal-pages.yml`, `deploy-demo-pages.yml` | push to `main` | Cloudflare Pages deployments |
+| `publish.yml` | `v*` tag | Publishes `quill-sdk` to PyPI; the npm job exists but no TypeScript package is on the registry yet |
+| `rust-ci.yml` | Rust changes | `quill-search` fmt, clippy, test |
+| `metrics-drift-check.yml` | push / PR | Regenerates metrics and fails on count drift |
+| `docs-validation.yml` | push / PR touching Markdown or `docs/metrics.json` | Runs `scripts/docs-fixer.mjs --check`, `scripts/check-doc-paths.mjs`, and `scripts/check-count-consistency.mjs`; a hand-edited count or a path that no longer exists fails the PR |
 
-Container images are tagged `:dev` for dev builds and `:latest` for production. Each workflow builds, pushes to the registry, and applies the corresponding `k8s/dev/` or `k8s/prod/` Kubernetes manifests.
+There is no `deploy-dev.yml` and no `k8s/dev` / `k8s/prod` overlay. Production is GitOps: the chart and values in this repo are the source of truth.
 
 ---
 

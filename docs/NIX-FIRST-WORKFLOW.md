@@ -1,4 +1,11 @@
+---
+last-reviewed: 2026-12-01
+status: active
+---
+
 # Nix-First Development Workflow
+
+> **Scope note (2026-12-01).** Nix-first is the supported self-host path (`selfhost.sh`, Podman quadlets). Production moved to the ArgoCD-rendered Helm chart with images pinned in `charts/quill/values-prod.yaml`; do not apply the Nix manifest bundle to the live cluster.
 
 ## Philosophy
 

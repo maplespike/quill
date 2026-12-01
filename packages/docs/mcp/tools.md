@@ -1,11 +1,11 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
 # MapleSpike MCP Tools Documentation
 
-This document catalogs all 135 MCP tools available in the MapleSpike server. Each tool is categorized by its primary data domain and includes its name, description, required parameters, optional parameters, and data source.
+This page is a **hand-maintained catalogue and is incomplete**. It documents a subset of the tools, and the category counts below are not authoritative. The server registers **186** tools (`getAllTools()` in `packages/quill-mcp/src/tools/index.ts`; canonical count in [`docs/metrics.json`](../../../docs/metrics.json)). Use `explore_catalog`, the runtime tool list, or `GET /v1/export/modules` for the live set.
 
 ## Tool Categories Summary
 

@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-10-14
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -19,11 +19,14 @@ Configure MapleSpike's MCP server for use with Claude Desktop, Cursor, and other
 
 Add to your `claude_desktop_config.json`:
 
+Hosted SSE requires a bearer key. `GET /sse`, `POST /messages`, and `POST /mcp` all authenticate; `GET /health` stays public.
+
 ```json
 {
   "mcpServers": {
     "maplespike": {
-      "url": "http://quill-mcp.ai-inference.svc.lan:3001/sse"
+      "url": "https://mcp.maplespike.ca/sse",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
 }
@@ -66,7 +69,8 @@ In Cursor, navigate to **Settings > MCP** and add a new server:
 ```
 Name: MapleSpike
 Type: url
-URL: http://quill-mcp.ai-inference.svc.lan:3001/sse
+URL: https://mcp.maplespike.ca/sse
+Header: Authorization: Bearer YOUR_API_KEY
 ```
 
 Or for local mode:
@@ -87,7 +91,8 @@ For VS Code MCP extensions, add to your config:
 {
   "mcpServers": {
     "maplespike": {
-      "url": "http://quill-mcp.ai-inference.svc.lan:3001/sse"
+      "url": "https://mcp.maplespike.ca/sse",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
 }
@@ -114,7 +119,7 @@ pnpm start
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `QUILL_API_KEY` | `maplespike-dev-key` | API key for authentication |
-| `QUILL_API_URL` | `http://quill-api:8084/v1` | API server base URL |
+| `QUILL_API_URL` | `http://quill-api:8082/v1` | API server base URL |
 | `PORT` | `3001` | HTTP server port (SSE mode) |
 
 ### SSE Mode
@@ -145,7 +150,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol
 
 ## Available Tools
 
-Once connected, the live registry is available (184 tools; see [docs/metrics.json](../../../docs/metrics.json)). See the [Tools Reference](./tools) for the catalog.
+Once connected, the live registry is available (186 tools; see [docs/metrics.json](../../../docs/metrics.json)). See the [Tools Reference](./tools) for the catalog.
 
 ### Example Prompts to Try
 
@@ -162,7 +167,7 @@ Once configured, ask your AI agent:
 
 | Issue | Solution |
 |-------|----------|
-| "Could not connect to MCP server" | Check network access to the cluster. Try `curl http://quill-mcp.ai-inference.svc.lan:3001/health` |
+| "Could not connect to MCP server" | Check network access to the cluster. Try `curl https://mcp.maplespike.ca/health` |
 | "API key not found" | Ensure `QUILL_API_KEY` is set in the environment or config |
 | "Tool returned empty results" | The pipeline data may not be fully ingested yet. Try `system_health` first |
 | "Connection refused" | The MCP server may not be running. Contact the cluster admin |

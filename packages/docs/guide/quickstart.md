@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-09-29
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -10,7 +10,7 @@ A short walkthrough to get data from MapleSpike using curl and MCP.
 ## 1. Check the Service is Running
 
 ```bash
-curl http://localhost:8082/v1/health
+curl http://localhost:8082/health
 ```
 
 Expect a successful response with service status and usage information.

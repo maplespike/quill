@@ -1,4 +1,11 @@
+---
+last-reviewed: 2026-12-01
+status: archived
+---
+
 # MapleSpike Architecture: Self-Hosted + Cloudflare Workers Hyperscaling
+
+> **ARCHIVED.** This page described a multi-node homelab plus a Cloudflare Workers hyperscaling plan. The cluster is a single node and no Workers path was built. The current reference is [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 ## Deployment Strategy
 

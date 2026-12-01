@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased] — 2026-12-01
+
+### Changed
+- **Documentation reconciled with the current specs and runtime counts.** MCP tools are **186** in every living document (previously 182, 184, or 185 depending on the file), TypeScript is **247,270 lines across 1,748 files** (previously 219,808 or 221,431), and the discovery artifacts (`stats.json`, `agent-card.json`, both server cards, `agents.json`) agree with `docs/metrics.json` again — `node scripts/check-count-consistency.mjs` was failing on four surfaces. Claims that no longer held were corrected rather than re-dated: no TypeScript package is on npm (`@maplespike/sdk`, `legal-core`, `legislation`, and `quill-mcp` all return 404; only `quill-sdk` is on PyPI); production is the ArgoCD-rendered `charts/quill` with digest pins from the in-cluster registry, not Nix manifests or `:latest` tags; `k8s/base/` and `DEPLOY-CHECKLIST.md` no longer exist; MCP health is `GET /health`, not `/healthz`; hosted MCP requires a bearer key on `/sse`, `/messages`, and `/mcp`; and the pricing rate-card endpoints are specified in `openspec/changes/pricing-transparency` but not implemented, so they are not documented as live. `docs/ROUTING.md` again routes `quill.maplespike.ca` to the portal and marks the never-deployed cert-manager/step-ca/Caddy paths as retired. `scripts/docs-fixer.mjs` now reads `docs/metrics.json` instead of carrying its own 2026-07 numbers (144 modules / 129 tools).
+
+### Added
+- **Documentation counts are enforced, not hand-maintained.** `scripts/docs-fixer.mjs` gained `--check` (exit 1 when any count disagrees with `docs/metrics.json`) and now also covers `README.fr.md`, `packages/docs/guide/architecture.md`, and plain "N modules" phrasing. `.github/workflows/docs-validation.yml` runs it beside `check-count-consistency.mjs` on every Markdown or `docs/metrics.json` change, and `pnpm test:docs` runs it locally, so a hand-edited README count fails until `node scripts/docs-fixer.mjs --write` restores the canonical value. The new coverage immediately found and fixed drift: `README.fr.md` and the architecture guide still said 142 modules.
+- **Prose path claims have a gate too.** `scripts/check-doc-paths.mjs` rejects a backticked in-repo path that does not exist (`k8s/base/`, `packages/dashboard`) and a bare ALL-CAPS `*.md` name with no matching file, while allowing lines that say the thing is gone. It found `DEPLOY-CHECKLIST.md` still listed under Key Files in `AGENTS.md` and dropped it. `scripts/docs-fixer.mjs` now also fails when a new root Markdown file is neither count-gated nor listed as uncounted or as a record, so the gate cannot silently skip an unclassified document. `scripts/fix-metrics.sh` is deleted: it rewrote README counts with `sed` and then regenerated metrics, competing with the single source.
+
 ## [Unreleased] — 2026-11-04
 
 ### Added

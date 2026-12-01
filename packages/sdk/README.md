@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -21,12 +21,12 @@ console.log(pr.data); // → typed response
 
 ## Install
 
+The package is **not published on npm** — the registry returns 404 as of 2026-12-01. Build it from this repository:
+
 ```bash
-npm install @maplespike/sdk
-# or
-pnpm add @maplespike/sdk
-# or
-bun add @maplespike/sdk
+pnpm --filter @maplespike/sdk... build
+# then import from packages/sdk/dist, or pack it for a local install:
+pnpm --filter @maplespike/sdk pack
 ```
 
 ---

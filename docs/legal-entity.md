@@ -22,8 +22,8 @@ holding the Stripe account. Incorporation deferred until revenue justifies it.
 - [ ] Confirm bank payout details.
 - [ ] Decide: sole prop now, or incorporate (federal/provincial) before go-live. If incorporating,
       open the Stripe account in the **corporation's** name, not personal.
-- [ ] Record the chosen entity here (replace the placeholder below) and in `AGENTS.md` /
-      `DEPLOY-CHECKLIST.md` so future agents know who contracts with customers.
+- [ ] Record the chosen entity here (replace the placeholder below) and in `AGENTS.md`
+      so future agents know who contracts with customers.
 
 ## Current recorded decision
 

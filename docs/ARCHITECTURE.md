@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -13,7 +13,7 @@ Comprehensive architecture documentation for the MapleSpike monorepo — a sover
 
 MapleSpike is a unified data pipeline that discovers, ingests, verifies, and surfaces data from Canadian federal, provincial, territorial, municipal, and other public-sector sources. Source terms vary by publisher and dataset; public availability does not establish reuse permission. The system provides three primary access patterns: Model Context Protocol (MCP) for AI agents, REST API for developers, and client SDKs for programmatic integration. Data records carry source provenance; citation hashes and audit trails are available on response paths that support them.
 
-The platform currently maintains 184 registered MCP tools, 207 modules in the registry (203 ingestion directories), and approximately 220,000 lines of TypeScript code across 14 packages (13 in the pnpm workspace including sdk-python; `dashboard` is workspace-excluded; the older `pretext-civic` directory was orphaned and has been removed). Authoritative breakdown: [docs/metrics.json](./metrics.json) `packages.names`. Data flows from upstream government APIs and open data portals through ingestion pipelines into a SQLite database, which is then consumed by the MCP server, API server, and cross-reference engine.
+The platform currently maintains 186 registered MCP tools, 207 modules in the registry (203 ingestion directories), and 247,270 lines of TypeScript across 1,748 files in 14 packages (13 with a `package.json`, plus `sdk-python`; `dashboard` is workspace-excluded and no longer present). Authoritative breakdown: [docs/metrics.json](./metrics.json) `packages.names`. Data flows from upstream government APIs and open data portals through ingestion pipelines into a SQLite database, which is then consumed by the MCP server, API server, and cross-reference engine.
 
 ```
                            Upstream Government APIs
@@ -37,7 +37,7 @@ The platform currently maintains 184 registered MCP tools, 207 modules in the re
             ▼                             ▼                             ▼
   ┌───────────────────┐    ┌───────────────────┐    ┌───────────────────┐
   │   quill-mcp       │    │    api-server     │    │      engine       │
-  │  (184 MCP tools)  │    │  (REST gateway)   │    │  (entity res +    │
+  │  (186 MCP tools)  │    │  (REST gateway)   │    │  (entity res +    │
   │  stdio/SSE modes  │    │  auth + rate      │    │   signal gen)     │
   └────────┬──────────┘    └────────┬──────────┘    └───────────────────┘
            │                        │
@@ -58,7 +58,7 @@ The platform currently maintains 184 registered MCP tools, 207 modules in the re
 
 ## Repository Structure
 
-The monorepo follows a standard pnpm workspace structure. `packages/` contains 14 subdirectories: 13 in the active pnpm workspace (`api-server`, `create-module`, `database`, `docs`, `engine`, `legal-core`, `legislation`, `quill-mcp`, `notification-service`, `pipeline-core`, `portal`, `sdk`, `sdk-python`), plus `dashboard` which is workspace-excluded (the OWASP dashboard is now integrated into `packages/portal`). The previously referenced `pretext-civic` directory has been removed. The root contains shared configuration files including `turbo.json` for build orchestration, `tsconfig.json` for TypeScript project references, and infrastructure manifests in `k8s/` for Kubernetes deployments.
+The monorepo follows a standard pnpm workspace structure. `packages/` contains 14 directories: 13 pnpm packages with a `package.json` (`api-server`, `create-module`, `database`, `docs`, `engine`, `i18n`, `legal-core`, `legislation`, `notification-service`, `pipeline-core`, `portal`, `quill-mcp`, `sdk`) plus `sdk-python`, which builds with `python -m build`. `dashboard` and `pretext-civic` no longer exist; the dashboard is a portal route. The root contains `turbo.json` for build orchestration, `tsconfig.json` for TypeScript project references, `charts/quill` for the production Helm chart, and `k8s/` for operator manifests and dashboards.
 
 ### Package Overview
 
@@ -68,15 +68,16 @@ The monorepo follows a standard pnpm workspace structure. `packages/` contains 1
 | `quill-mcp` *(Quill, ADR 0005)* | Server | `dist/cli.js` | `tsc -b` | `node --test` (tsx) | No |
 | `api-server` | Server | `dist/index.js` | `tsc -b` | `node --test` (tsx) | No |
 | `engine` | Library | `src/index.ts` | `tsc` | `vitest` | No |
-| `sdk` | Library | `dist/index.js` | `tsup` | `tsx --test` | Yes (npm) |
+| `sdk` | Library | `dist/index.js` | `tsup` | `tsx --test` | No — npm registry 404 |
 | `sdk-python` | Library | `quill/__init__.py` | `python -m build` | — | Yes (PyPI) |
-| `legal-core` | Library | `dist/index.js` | `tsup` | — | Yes (npm) |
-| `legislation` | Library | `dist/index.js` | `tsup` | — | Yes (npm) |
+| `legal-core` | Library | `dist/index.js` | `tsup` | — | No — npm registry 404 |
+| `legislation` | Library | `dist/index.js` | `tsup` | — | No — npm registry 404 |
 | `database` | Library | `src/index.ts` | `tsc -b` (node:sqlite at runtime) | `node --test` (tsx) | No |
 | `portal` | Static | `.` (static HTML) | Astro build | — | No |
 | `docs` | Static | `src/index.md` | VitePress | — | No |
 | `create-module` | Tool | `dist/cli.js` (bin) | `tsc -b` | — | No |
 | `notification-service` | Server | `dist/index.js` | `tsc -b` | `node --test` (tsx) | No |
+| `i18n` | Library | `dist/index.js` | `tsc -b` | `tsx --test` | No |
 
 ---
 
@@ -86,7 +87,7 @@ Data flows through a multi-stage pipeline from upstream sources to end consumers
 
 ### Ingestion Stage
 
-The `pipeline-core` package contains 203 ingestion directories, each implementing a standalone `fetch → parse → persist` pipeline. Modules pull data from 1,240+ unique external endpoints across:
+The `pipeline-core` package contains 203 ingestion directories, each implementing a standalone `fetch → parse → persist` pipeline. Modules pull data from an estimated 1,141 unique external endpoints across:
 
 - **Federal sources**: IRCC immigration, StatCan WDS (CPI/GDP/labour/population/trade), Health Canada, CRA Charity, Federal Budget, Proactive Disclosure, ATI requests, NPRI, Species at Risk, Impact Assessment, CIPO, CMHC
 - **Parliamentary sources**: House and Senate committee evidence via XML, Hansard transcripts, Canada Gazette RSS feeds, LEGISinfo bills
@@ -109,7 +110,7 @@ The `database` package provides a SQLite-based storage layer using `better-sqlit
 
 Data is surfaced through three primary access patterns:
 
-1. **Quill (MCP Server)**: The `@maplespike/quill-mcp` package exposes 184 tools via the Model Context Protocol (incl. `x402-deposit`) (see [products/quill.md](./products/quill.md)). Tools operate in standalone mode (direct upstream fetch) or integrated mode (database queries). The server supports stdio transport for local AI agents and SSE transport for remote access.
+1. **Quill (MCP Server)**: The `@maplespike/quill-mcp` package exposes 186 tools via the Model Context Protocol (incl. `x402-deposit`) (see [products/quill.md](./products/quill.md)). Tools operate in standalone mode (direct upstream fetch) or integrated mode (database queries). The server supports stdio for local AI agents, HTTP/SSE for remote clients, and streamable HTTP on `POST /mcp`.
 
 2. **API Server**: The `@maplespike/api-server` package provides a REST API gateway with Bearer authentication, rate limiting, and usage tracking. Multi-tenant architecture supports API keys and JWT tokens. The server wraps pipeline-core and engine functionality for programmatic access.
 
@@ -141,7 +142,6 @@ legal-core (independent)
 legislation ──► legal-core
 portal (independent)
 docs (independent)
-pretext-civic (orphaned)
 ```
 
 ### Dependency Details
@@ -157,7 +157,6 @@ pretext-civic (orphaned)
 - **portal**: Independent package using Astro, React, and shadcn/ui for the developer portal.
 - **docs**: Independent package using VitePress for documentation.
 - **database**: Base library providing SQLite access. Used by pipeline-core and engine.
-- **pretext-civic**: Orphaned React component library. Not used by any other packages.
 
 ---
 
@@ -215,7 +214,7 @@ cd packages/sdk && pnpm build && pnpm test
 
 ## Deployment Architecture
 
-> **K8s production track (LIVE):** the canonical deploy path is Nix-first — `nix build .#saas-manifests` generates the bundle from `flake.nix` + `nix/saas-manifests.nix` (single source of truth), applied via `kubectl apply -f result/manifests.yaml`. The `cloudflared` tunnel (namespace `cloudflared`, protocol http2, pinned ClusterIP upstreams) exposes `api`/`mcp`/`quill` subdomains through Cloudflare DNS. Local development uses Docker Compose via `scripts/dev-up.sh` (see [README.md §Running the local development stack](../README.md)).
+> **K8s production track (LIVE):** ArgoCD renders [`charts/quill`](../charts/quill) with [`values-prod.yaml`](../charts/quill/values-prod.yaml) into the `maplespike` namespace, with selfHeal and prune. Images are digest-pinned per service from the in-cluster registry; `scripts/pin-images.sh` writes the pins and `deploy-prod.yml` commits them. The `cloudflared` tunnel (namespace `cloudflared`, protocol http2, pinned ClusterIP upstreams) exposes `api`/`mcp`/`quill` subdomains through Cloudflare DNS. Local development uses Docker Compose via `scripts/dev-up.sh` (see [README.md §Running the local development stack](../README.md)).
 
 MapleSpike is designed to run on a K3s cluster with two environments isolated by namespace and ingress hostname. All backend data stays on Canadian infrastructure with zero external cloud spend.
 
@@ -254,19 +253,20 @@ The local dev stack (`scripts/dev-up.sh`) runs:
 
 GitHub Actions drives the two-environment deployment model:
 
-| Branch | Workflow | Action |
-|--------|----------|--------|
-| `main` | CI (ci.yml) | Run tests on every push |
-| `main` | Deploy Dev (deploy-dev.yml) | Build + deploy to `maplespike-dev` namespace |
-| `prod` | Deploy Prod (deploy-prod.yml) | Build + deploy to `quill-prod` namespace |
+| Workflow | Trigger | Action |
+|----------|---------|--------|
+| `ci.yml` | push / PR to `main` | Build, test, and run repository gates |
+| `deploy-prod.yml` | release / manual | Build and import images, write digest pins, wait for the ArgoCD sync |
+| `deploy-docs.yml`, `deploy-portal-pages.yml`, `deploy-demo-pages.yml` | push to `main` | Cloudflare Pages deployments |
+| `publish.yml` | `v*` tag | PyPI publish for `quill-sdk` |
 
-Container images are tagged `:dev` from `deploy-dev.yml`, and `:sha` + `:stable` from `deploy-prod.yml` (both tags are **pushed on the same `push: prod` event**, so there is no automated `:sha → :stable` promotion gate today — operators re-tag with `docker buildx imagetools create ... --tag :stable` if a rollback is needed). The `:latest` tag was retired to avoid silent version drift; overlays pin the tag explicitly.
+There is no `deploy-dev.yml` and no `k8s/dev` / `k8s/prod` overlay. Images are digest-pinned in `values-prod.yaml`; the `:latest` tag is never deployed.
 
 ---
 
 ## Data Sources
 
-MapleSpike consumes data from over 1,240 unique external endpoints across Canadian government systems. Each ingestion module implements source-specific fetch, parse, and validation logic.
+MapleSpike consumes data from an estimated 1,141 unique external endpoints across Canadian government systems (see `docs/metrics.json` `externalEndpoints`). Each ingestion module implements source-specific fetch, parse, and validation logic.
 
 ### Federal Sources
 
@@ -406,7 +406,7 @@ Deployment targets K3s (lightweight Kubernetes) rather than serverless or VM-bas
 
 ### Dual Publish Strategy
 
-Three packages (`sdk`, `legal-core`, `legislation`) are published to npm while other packages remain private. SDKs are published to enable external developer adoption, legal packages are published as standalone utilities for legal tech applications, and core infrastructure (pipeline-core, engine, quill-mcp, api-server) remains private to control the data pipeline and prevent unauthorized access. The Python SDK is published to PyPI for Python ecosystem coverage.
+No TypeScript package is on npm as of 2026-12-01: `@maplespike/sdk`, `@maplespike/legal-core`, `@maplespike/legislation`, and `@maplespike/quill-mcp` all return 404 from the registry. `.github/workflows/publish.yml` carries an npm job for release tags, but it has not landed a package. Consumers build from this repository. The Python SDK is different: `quill-sdk` is published to PyPI.
 
 ### License and Provenance Status
 
@@ -422,7 +422,7 @@ All infrastructure runs on a Canadian K3s cluster with no AWS, Azure, or GCP dep
 
 ### TypeScript Project References
 
-The build system uses TypeScript project references for incremental compilation. Project references enable topological ordering of builds, parallel compilation of independent packages, shared tsconfig inheritance, and improved IDE performance through targeted type checking. This is essential for maintaining build performance as the codebase grows beyond 220,000 lines (219,808 per [docs/metrics.json](./metrics.json)).
+The build system uses TypeScript project references for incremental compilation. Project references enable topological ordering of builds, parallel compilation of independent packages, shared tsconfig inheritance, and improved IDE performance through targeted type checking. This is essential for maintaining build performance as the codebase grows beyond 247,270 lines across 1,748 files (per [docs/metrics.json](./metrics.json)).
 
 ### Better-sqlite3 vs Other SQLite Drivers
 
@@ -444,9 +444,9 @@ Ingestion (pipeline-core) and access (quill-mcp, api-server, engine) are separat
 
 The MCP server operates in standalone mode with no required configuration or dependencies. Tools fetch directly from upstream APIs, use in-memory caching with 5-minute TTL, and require no database connection for basic operation. This design lowers the barrier to entry for users, enables immediate local testing, provides graceful fallback to API server when available, and demonstrates the utility of upstream data without infrastructure setup.
 
-### Pretext-Civic Orphan Status
+### Removed packages
 
-The `pretext-civic` package is orphaned because the portal migrated from Next.js to Astro + shadcn/ui, making the React component library unnecessary. The package is retained in case future dashboard requirements justify React-based visualization components, but no active development occurs. This reflects the architectural pivot from framework-specific components to framework-agnostic data access.
+`pretext-civic` was deleted after the portal migrated from Next.js to Astro + shadcn/ui. `packages/dashboard` was folded into the portal. Do not reference either as a live package.
 
 ---
 
@@ -458,11 +458,11 @@ The `@maplespike/pipeline-core` package is the core data pipeline library provid
 
 ### quill-mcp
 
-The `@maplespike/quill-mcp` package (Quill) implements a Model Context Protocol server exposing 184 tools for AI agent consumption of Canadian government data. The server operates in two modes: standalone (direct upstream API fetch with in-memory caching) and integrated (queries the shared database via API server). It supports both stdio transport for local AI agents like Claude Desktop and Cursor, and SSE transport for remote HTTP access. The server includes semantic search with intent awareness, cross-reference tools connecting lobbying, committees, GIC appointments, and procurement, and health monitoring endpoints. All tools require zero configuration for basic operation, making the package immediately useful without setup.
+The `@maplespike/quill-mcp` package (Quill) implements a Model Context Protocol server exposing 186 tools for AI agent consumption of Canadian government data. The server operates in two modes: standalone (direct upstream API fetch with in-memory caching) and integrated (queries the shared database via API server). It supports both stdio transport for local AI agents like Claude Desktop and Cursor, and SSE transport for remote HTTP access. The server includes semantic search with intent awareness, cross-reference tools connecting lobbying, committees, GIC appointments, and procurement, and health monitoring endpoints. All tools require zero configuration for basic operation, making the package immediately useful without setup.
 
 ### api-server
 
-The `@maplespike/api-server` package provides a multi-tenant REST API gateway wrapping pipeline-core and engine functionality for programmatic access. It implements Bearer authentication with API keys and JWT tokens, rate limiting to prevent abuse, and usage tracking for billing and analytics. The server exposes endpoints for all 135 data modules, cross-reference queries via the engine, and administrative functions for tenant management. It uses `@simplewebauthn/server` for passkey authentication, `viem` for cryptocurrency payment integration, and `zod` for request validation. The server is deployed as a Node.js service in the K3s cluster with NodePort 31284.
+The `@maplespike/api-server` package provides a multi-tenant REST API gateway wrapping pipeline-core and engine functionality for programmatic access. It implements Bearer authentication with API keys and JWT tokens, rate limiting to prevent abuse, and usage tracking for billing and analytics. The server exposes endpoints for all 207 registered modules, cross-reference queries via the engine, and administrative functions for tenant management. It uses `@simplewebauthn/server` for passkey authentication, `viem` for cryptocurrency payment integration, and `zod` for request validation. The server runs on port 8082 as a ClusterIP Service behind the Cloudflare Tunnel; Prometheus metrics are served privately on port 9464.
 
 ### engine
 
@@ -470,7 +470,7 @@ The `@maplespike/engine` package performs entity resolution, graph building, sig
 
 ### sdk
 
-The `@maplespike/sdk` package is the TypeScript client library providing a typed interface to the MapleSpike API for developers. It offers domain-specific methods for all data sources (e.g., `ms.immigration.permanentResidents()`, `ms.corporate.lobbying()`, `ms.committees.meetings()`) with full TypeScript type safety and IntelliSense. The SDK is built with `tsup` for dual CJS/ESM output with TypeScript declarations, uses `zod` for runtime validation of API responses, and includes comprehensive error handling with typed error classes. It is published to npm with provenance verification and requires Node.js 18+. Its package and source-file license declarations require review; see the [open-source audit](./open-source-audit.md).
+The `@maplespike/sdk` package is the TypeScript client library providing a typed interface to the MapleSpike API for developers. It offers domain-specific methods for all data sources (e.g., `ms.immigration.permanentResidents()`, `ms.corporate.lobbying()`, `ms.committees.meetings()`) with full TypeScript type safety and IntelliSense. The SDK is built with `tsup` for dual CJS/ESM output with TypeScript declarations, uses `zod` for runtime validation of API responses, and includes comprehensive error handling with typed error classes. It is not published on npm (registry 404 as of 2026-12-01); build it from this repository with `pnpm --filter @maplespike/sdk... build`. Requires Node.js 18+. Its package and source-file license declarations require review; see the [open-source audit](./open-source-audit.md).
 
 ### sdk-python
 
@@ -478,15 +478,15 @@ The `quill-sdk` package is the Python client library providing the same function
 
 ### legal-core
 
-The `@maplespike/legal-core` package provides a typed client for Canadian case law, legislation, and tribunal data via the CanLII API and A2AJ open corpus. It offers interfaces for searching court decisions, retrieving case details, accessing citation graphs, and querying tribunal rulings. The package is built with `tsup` for dual CJS/ESM output, has no external dependencies, and includes TypeScript definitions for all legal data structures. It is published to npm with provenance verification and has license declarations that require review before reuse or redistribution.
+The `@maplespike/legal-core` package provides a typed client for Canadian case law, legislation, and tribunal data via the CanLII API and A2AJ open corpus. It offers interfaces for searching court decisions, retrieving case details, accessing citation graphs, and querying tribunal rulings. The package is built with `tsup` for dual CJS/ESM output, has no external dependencies, and includes TypeScript definitions for all legal data structures. It is not published on npm (registry 404 as of 2026-12-01); build it from this repository. Its license declarations require review before reuse or redistribution.
 
 ### legislation
 
-The `@maplespike/legislation` package provides point-in-time access to federal and provincial legislation via Justice Canada XML repositories and provincial CKAN portals. It depends on `@maplespike/legal-core` for legal data structures while adding legislation-specific XML parsing, version tracking, and amendment history. The package supports federal statutes and regulations, provincial legislation for major provinces (ON, BC, AB, QC), and historical versions for legal research. It is built with `tsup` and published to npm. Verify package and file-level license notices before reuse or redistribution; see the [open-source audit](./open-source-audit.md).
+The `@maplespike/legislation` package provides point-in-time access to federal and provincial legislation via Justice Canada XML repositories and provincial CKAN portals. It depends on `@maplespike/legal-core` for legal data structures while adding legislation-specific XML parsing, version tracking, and amendment history. The package supports federal statutes and regulations, provincial legislation for major provinces (ON, BC, AB, QC), and historical versions for legal research. It is built with `tsup` and is not published on npm (registry 404 as of 2026-12-01); build it from this repository. Verify package and file-level license notices before reuse or redistribution; see the [open-source audit](./open-source-audit.md).
 
 ### portal
 
-The `@maplespike/portal` package is the developer portal and landing page, migrated from Next.js to Astro + React + shadcn/ui + Tailwind v4. It provides static HTML/CSS/JS with dark theme, Canadian red accent (#E84545), and environment-specific configuration via ConfigMap. The portal includes AI-friendly features like `/llms.txt` for agent discovery, `/v1/openapi.json` for code generation, and markdown responses for documentation. It is deployed as a static site served by nginx in the K3s cluster with NodePort 30965. The portal package includes generation scripts for agents JSON, OpenAPI specs, and pipeline data.
+The `@maplespike/portal` package is the developer portal and landing page, migrated from Next.js to Astro + React + shadcn/ui + Tailwind v4. It ships the brand surfaces in the maple-red dark theme and product surfaces in the ink-and-paper theme, with environment-specific configuration from the chart. The portal includes AI-discovery files (`/llms.txt`, `/llms-full.txt`, `agent-card.json`, `/.well-known/mcp/server-cards.json`), `/v1/openapi.json`-backed API reference, and Markdown content negotiation. Production serves the Astro output with `packages/portal/server.py` on port 8080 behind the tunnel, not nginx. The portal package includes generation scripts for agents JSON, OpenAPI specs, and pipeline data.
 
 ### docs
 
@@ -496,14 +496,9 @@ The `@maplespike/docs` package is the documentation site built with VitePress. I
 
 The `@maplespike/database` package provides the SQLite-based storage layer using `better-sqlite3` and Drizzle ORM. It defines database schema, connection management, and migration utilities. The package exports the schema definitions, connection factory, and helper functions for database operations. It is used by `pipeline-core` for data ingestion and by `engine` for cross-reference queries. The package is private to the monorepo and not published externally. Its package metadata and repository license scope require review, so do not infer a license from its use by pipeline-core.
 
-### pretext-civic
-
-The `pretext-civic` package is an orphaned React component library that was previously used for charts and geospatial visualizations. It is no longer maintained due to the portal migration from Next.js to Astro + shadcn/ui, which uses different component patterns. The package lacks a `package.json` file and is not imported by any other packages. It is retained in the repository in case future dashboard requirements justify React-based visualization components, but no active development or maintenance occurs.
-
----
 
 ## Conclusion
 
-MapleSpike represents a comprehensive approach to Canadian government data aggregation and distribution, balancing technical sophistication with practical deployment constraints. The architecture prioritizes data sovereignty, ease of AI integration, and developer experience while maintaining zero external cloud spend. The monorepo structure with pnpm and Turbo enables efficient development and deployment across 13 packages, while the separation of concerns between ingestion, storage, access, and analysis ensures maintainability and scalability.
+MapleSpike represents a comprehensive approach to Canadian government data aggregation and distribution, balancing technical sophistication with practical deployment constraints. The architecture prioritizes data sovereignty, ease of AI integration, and developer experience while maintaining zero external cloud spend. The monorepo structure with pnpm and Turbo enables efficient development and deployment across 14 packages, while the separation of concerns between ingestion, storage, access, and analysis ensures maintainability and scalability.
 
-The system currently processes 207 data modules across federal, provincial, territorial, and municipal sources, exposing 184 registered MCP tools and supporting TypeScript and Python SDKs. Future development will focus on expanding module coverage toward the 150+ module target, enhancing the cross-reference engine's capabilities, and adding billing infrastructure for public API access.
+The system currently processes 207 data modules across federal, provincial, territorial, and municipal sources, exposing 186 registered MCP tools and supporting TypeScript and Python SDKs. Future development will focus on expanding module coverage toward the 150+ module target, enhancing the cross-reference engine's capabilities, and adding billing infrastructure for public API access.

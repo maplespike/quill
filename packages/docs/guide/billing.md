@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-14
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -22,7 +22,7 @@ Every authenticated API call consumes one credit from the monthly quota. Free-ti
 
 | Operation | Credits |
 |-----------|---------|
-| `GET /v1/health` | 0 |
+| `GET /health` | 0 |
 | `GET /v1/gov/search` | 1 |
 | `GET /v1/gov/releases` | 1 |
 | `GET /v1/citation/:id` | 0 |

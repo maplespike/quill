@@ -490,7 +490,7 @@ The terms named in this historical report are leads for source-specific review o
 | Dimension | MapleSpike | Katzilla |
 |-----------|------------|----------|
 | **Geographic Focus** | Canada (all jurisdictions) | US-first, limited Canada |
-| **Data Depth** | 142 modules, 1,240+ endpoints | 283K datasets (US-heavy) |
+| **Data Depth** | 207 modules, ~1,141 endpoints | 283K datasets (US-heavy) |
 | **MCP Coverage** | 130 tools | 27 agents, 217+ actions |
 | **Sovereignty** | Canadian K3s, zero US cloud | US SaaS |
 | **Licensing** | Quill package/file declarations unresolved; see audit | Proprietary API |

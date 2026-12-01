@@ -1,16 +1,18 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
-# GET /v1/health
+# GET /health
 
-Check service health and get current usage statistics. This is the only endpoint that does not consume a credit.
+Check service health and get current usage statistics. `/v1/health` is an alias. The route is public and consumes no credit.
 
 ## Request
 
 ```bash
-curl http://localhost:8082/v1/health
+curl http://localhost:8082/health
+# production
+curl https://api.maplespike.ca/health
 ```
 
 No authentication required. No query parameters needed.

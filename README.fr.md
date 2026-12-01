@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -18,9 +18,9 @@ status: active
 
 ## Ce que c'est
 
-MapleSpike ingère, vérifie et présente des données gouvernementales canadiennes publiques. Consultez le [README anglais](README.md) pour la liste complète des 142 modules.
+MapleSpike ingère, vérifie et présente des données gouvernementales canadiennes publiques. Consultez le [README anglais](README.md) pour la liste complète des 207 modules.
 
-> **Modules :** 142 modules d'ingestion enregistrés · **Outils MCP :** 135 tous en direct · **Lignes TypeScript :** ~178 000 · **Forfaits :** 13
+> **Modules :** 207 modules d'ingestion enregistrés · **Outils MCP :** 186 outils · **Lignes TypeScript :** 247 270 lignes · **Paquets :** 14
 
 Les enregistrements peuvent inclure des hachages SHA-256, la provenance des sources et des métadonnées de piste d'audit. Les hachages permettent des comparaisons d'intégrité; ils n'établissent ni l'authenticité de la source ni les droits de réutilisation.
 
@@ -33,10 +33,13 @@ quill/
 ├── packages/
 │   ├── pipeline-core/    # Ingestion, vérification, audit (bibliothèque partagée)
 │   ├── engine/           # Résolution d'entités, construction de graphes, signaux, briefs
-│   ├── pretext-civic/    # Bibliothèque de composants React (graphiques, géo) — orphelin
-│   ├── portal/           # Portail développeur et page d'accueil (HTML statique)
+│   ├── database/         # Couche de stockage (`node:sqlite`)
+│   ├── i18n/             # Catalogues de messages en/fr
+│   ├── notification-service/ # Alertes de veille et envoi de courriel
+│   ├── create-module/    # CLI d'échafaudage de modules d'ingestion
+│   ├── portal/           # Portail développeur et page d'accueil (Astro statique + `server.py`)
 │   ├── api-server/       # Passerelle API REST (auth, limites de débit, usage)
-│   ├── quill-mcp/        # Serveur de protocole MCP (✅ 166 outils, incluant `x402-deposit`)
+│   ├── quill-mcp/        # Serveur de protocole MCP (186 outils, incluant `x402-deposit`)
 │   ├── sdk/              # Client TypeScript (@maplespike/sdk)
 │   ├── sdk-python/       # Client Python
 │   ├── legal-core/       # SDK de données juridiques
@@ -54,9 +57,11 @@ quill/
 
 | Service | Plateforme | Stack |
 |---------|-----------|-------|
-| Portail (marketing + docs) | **Cluster K3s (nginx)** | HTML/CSS/JS statique |
-| Tableau de bord produit | **Cluster K3s** (nexus) | Next.js |
-| Serveur MCP | **Cluster K3s** | Node.js, transport SSE |
+| Portail (marketing + docs) | **Cluster K3s** (`server.py`) | Astro statique + HTML/CSS/JS |
+| Tableau de bord produit | **Cluster K3s** (nexus) | Route du portail (Astro) |
+| Serveur MCP | **Cluster K3s** | Node.js, stdio + SSE + HTTP streamable |
+| Recherche (`quill-search`) | **Cluster K3s** | Rust / tantivy (:8083) |
+| Cache (`quill-redis`) | **Cluster K3s** | Redis 8 |
 | Serveur API | **Cluster K3s** | Node.js, auth Bearer |
 | Moteur / CronJobs | **Cluster K3s** | Pipelines d'ingestion programmés |
 

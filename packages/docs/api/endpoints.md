@@ -1,11 +1,13 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
 # API Endpoints — Documented Routes
 
 The MapleSpike REST API is served at `http://localhost:8082/v1/`. Routes share a response envelope, but payload, quality, and citation fields vary by endpoint and source. Check the live OpenAPI specification for the current route list.
+
+Prometheus metrics are not on this surface. API metrics listen privately on 9464, MCP on 9465, and search on 9466; a public `/metrics` request returns 404 by design.
 
 ## Base URL
 
@@ -53,7 +55,7 @@ http://localhost:8082/v1/
 
 | Method | Endpoint | Auth | Credits | Description |
 |--------|----------|------|---------|-------------|
-| GET | `/v1/health` | No | 0 | Health check with usage stats |
+| GET | `/health` | No | 0 | Health check with usage stats (`/v1/health` is an alias) |
 | GET | `/v1/gov/search` | No | 1 | Search supported records from configured sources |
 | GET | `/v1/gov/releases` | Yes | 1 | Latest government data releases |
 | GET | `/v1/citation/:id` | No | 0 | Look up a canonical-record hash; a match checks integrity, not source authenticity |
@@ -64,6 +66,15 @@ http://localhost:8082/v1/
 | POST | `/v1/audit/query` | Yes | 1 | Query the audit log |
 | GET | `/v1/signals` | Yes | 1 | Engine signals (lazy-loaded) |
 | GET | `/v1/openapi.json` | No | 0 | OpenAPI specification |
+| GET | `/v1/status` | No | 0 | Service status summary |
+| GET | `/v1/version` | No | 0 | Running version |
+| GET | `/v1/claims/latest` | No | 0 | Recent claim bundles |
+| GET | `/v1/claims/verify/:hash` | No | 0 | Recompute and compare a claim hash |
+| GET | `/v1/data/quality` | No | 0 | Data-quality summary |
+| GET | `/v1/ingest/status` | No | 0 | Per-pipeline ingestion freshness |
+| GET | `/v1/compliance` | No | 0 | Licence and compliance disclosure |
+| GET | `/v1/llms.txt` | No | 0 | Agent-readable service summary |
+| GET | `/v1/export/modules` | No | 0 | Module catalogue |
 | GET | `/v1/` | No | 0 | Root redirect to OpenAPI spec |
 
 ### Key Management

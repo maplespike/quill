@@ -1,20 +1,19 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
 # TypeScript SDK
 
-The `@maplespike/sdk` package provides a typed client for all MapleSpike features. It ships as dual CJS/ESM and covers all 126 ingestion modules.
+The `@maplespike/sdk` package provides a typed client for all MapleSpike features. It ships as dual CJS/ESM and covers all 207 registered data modules.
 
 ## Installation
 
+The package is **not published on npm** (the registry returns 404 as of 2026-12-01). Build it from the repository:
+
 ```bash
-npm install @maplespike/sdk
-# or
-pnpm add @maplespike/sdk
-# or
-yarn add @maplespike/sdk
+pnpm --filter @maplespike/sdk... build
+pnpm --filter @maplespike/sdk pack
 ```
 
 ## Quick Start

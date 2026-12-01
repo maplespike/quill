@@ -1,6 +1,11 @@
+---
+last-reviewed: 2026-12-01
+status: active
+---
+
 # 0004 — Split-hostname routing (LAN-direct vs. Cloudflare external)
 
-**Status:** READY-FOR-BOOTSTRAP (2026-07-01) — k3s manifests + scripts + docs shipped; local CA + Unbound DNS user-confirmed in place (`we have local CA and dns unbound so we can set up tls for local`); awaiting operator's `kubectl apply` run from the bootstrap order in `ROUTING.md`.
+**Status:** ACCEPTED — implementation superseded (2026-12-01). The original cert-manager + step-ca + Traefik LAN manifests were retired on 2026-09-18 and no longer exist. The live LAN edge is `nginx-rp`; see [`docs/ROUTING.md`](../ROUTING.md). The decision (LAN-direct vs Cloudflare external) still holds.
 **Date:** 2026-07-01
 **Owner:** j_kro
 **Driver:** previous monorepo wiring was inconsistent — a host-side Caddyfile for `.lan` (masking the fact that no k8s Ingress existed), a k8s cloudflared.yaml for `.ca`, plus a Cloudflare Worker plan that's now obsolete once cloudflared handles all external traffic. The user explicitly clarified the routing intent ("we'll use maplespike.lan from local (dev) and maplespike.ca from external (prod)") and asked for the k8s-side preparations.

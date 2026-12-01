@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-08
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -9,8 +9,8 @@ status: active
 > **Build:** ✅ `pnpm build` passes (14/14 packages — `i18n` added since the prior 13-package baseline)
 > **Tests:** 1750+ passing (pipeline-core 339, quill-mcp 903, api-server 610, engine 56, sdk 9, notification-service 13, i18n TBD, portal 128) — verified 2026-11-16 after full audit + gap-fix session.
 > **Modules:** 207 registered modules (runtime `getAllModules()`), 203 standalone ingestion subdirs — see [`docs/metrics.json`](./docs/metrics.json)
-> **MCP tools:** **185** registered in `tools/index.ts` (added `getting_started` for onboarding; 184 prior + 1 new). All 185 verified live via MCP.
-> **TypeScript:** 221,431 lines across 1,622 files, 14 packages
+> **MCP tools:** **186** registered (`getAllTools()`: 177 single-tool entries + 6 WDI + 3 Comtrade).
+> **TypeScript:** 247,270 lines across 1,748 files, 14 packages
 > **MVP tracker:** [#665](https://github.com/maplespike/quill/issues/665) — Real readiness: ~30%
 > **Open issues:** 4 strategic (the 3 quality sub-issues from the v0.3.0 cleanup are closed; full list at bottom)
 

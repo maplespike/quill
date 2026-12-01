@@ -5,7 +5,7 @@ status: archived
 
 # CI/CD Pipeline Architecture
 
-> **🚨 IMPORTANT:** This document is **ARCHIVED**. It described aspirational infrastructure that was never built. The actual CI pipeline is at `.github/workflows/ci.yml` (ubuntu-latest, build+test only). No K8s deployment exists. No container images are published.
+> **🚨 IMPORTANT:** This document is **ARCHIVED**. It described aspirational infrastructure that was never built. The actual pipeline is `.github/workflows/ci.yml` (build, test, gates) plus `deploy-prod.yml` (image build, digest pins, ArgoCD sync). Production does run on k3s, and images are published to the in-cluster registry — the parts of this page that say otherwise are the archived fiction.
 
 ## What exists
 

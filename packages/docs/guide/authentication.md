@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: partial
 ---
 
@@ -141,7 +141,7 @@ The following endpoints do not require authentication:
 
 | Endpoint | Method | Description | Status |
 |----------|--------|-------------|--------|
-| `/v1/health` | GET | Health check | ✅ Working |
+| `/health` (alias `/v1/health`) | GET | Health check | ✅ Working |
 | `/v1/openapi.json` | GET | OpenAPI specification | ✅ Working |
 | `/v1/gov/search` | GET | Search government data | ✅ Working |
 | `/v1/citation/:id` | GET | Citation verification | ✅ Working |

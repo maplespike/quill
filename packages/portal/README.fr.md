@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-01
 status: active
 ---
 
@@ -45,7 +45,7 @@ Site statique pur (HTML + CSS + JS). Aucune étape de construction requise.
 | Environnement | Plateforme | Statut |
 |-------------|-----------|--------|
 | **Développement** (actuel) | Cluster K3s (LAN) | Actif |
-| **Production** (actuel) | Cluster K3s (nginx) — déploiement automatique via CI/CD | Actif |
+| **Production** (actuel) | Cluster K3s (`server.py`) — chart synchronisé par ArgoCD | Actif |
 | **Futur** | GitHub Pages — workflow prêt dans `.github/workflows/deploy-portal.yml` | Planifié |
 
 ## Licence
