@@ -116,9 +116,12 @@ jobs:
       # The suite now sends one GET per healthCheckUrl via AbortSignal.timeout
       # with two attempts. This step's timeout is the backstop: on SIGTERM it
       # records the URL written to LIVE_SMOKE_ENDPOINT_FILE.
+      # 78 distinct healthCheckUrl values, so a bad night can spend 78 x 16 s
+      # in probe time. The step timeout is the budget; on SIGTERM the trap
+      # below names the endpoint that was in flight.
       - name: Run live endpoint smoke tests
         id: live-tests
-        timeout-minutes: 8
+        timeout-minutes: 15
         run: |
           set +e
           set -o pipefail
@@ -134,8 +137,15 @@ jobs:
           }
           trap on_timeout TERM INT
           cd packages/pipeline-core || exit 1
+          # Do NOT pass --test-timeout here. node:test applies it to the file's
+          # root test as well as to each `it()`, so the nightly run was killed
+          # 25 s in with most endpoints never probed. Issue #1466 carries the
+          # shape: `not ok 1 - endpoint-smoke.test.ts` / `test timed out after
+          # 25000ms` and no failing URL; the 2026-12-03 run reported its 17th
+          # endpoint and then died. Each `it()` already has its own timeout
+          # (LIVE_PROBE_TIMEOUT_MS * attempts + 5 s), and the step timeout is
+          # the overall budget.
           LIVE_DATA_TEST=true pnpm exec tsx --test \
-            --test-timeout=25000 \
             --test-force-exit \
             --test-concurrency=1 \
             "src/ingestion/__tests__/live/endpoint-smoke.test.ts" \
@@ -161,20 +171,36 @@ jobs:
             echo "has_failures=false" >> $GITHUB_ENV
           fi
 
-      - name: Create issue on failure
+      - name: Record failure on one open issue
         if: always() && env.has_failures == 'true'
         uses: actions/github-script@v9
         with:
           script: |
+            // One rolling issue, not one per night. The title used to carry the
+            // date, so a host that stayed down filed a new issue every run
+            // (#1406 ... #1469). Comment on the open one instead.
             const failures = process.env.failures || 'Unknown';
-            const summary = 'Live data check failed with:\n\n```\n' + failures + '\n```\n\nSee workflow run: ' + context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId;
-            github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title: '[LIVE-DATA] Endpoint failures detected on ' + new Date().toISOString().slice(0, 10),
-              body: summary,
-              labels: ['bug', 'p2']
-            })
+            const runUrl = context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId;
+            const body = 'Live data check failed with:\n\n```\n' + failures + '\n```\n\nSee workflow run: ' + runUrl;
+            const open = await github.rest.search.issuesAndPullRequests({
+              q: `repo:${context.repo.owner}/${context.repo.repo} is:issue is:open in:title "[LIVE-DATA]"`,
+            });
+            if (open.data.total_count > 0) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: open.data.items[0].number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: '[LIVE-DATA] Endpoint failures detected',
+                body,
+                labels: ['bug', 'p2'],
+              });
+            }
 
       - name: Fail the check when an endpoint failed
         if: always() && (env.has_failures == 'true' || steps.live-tests.outcome == 'failure' || steps.live-tests.outcome == 'cancelled')
