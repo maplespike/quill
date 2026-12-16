@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "generatedAt": "2026-10-16T19:56:26.000Z",
+    "generatedAt": "2026-12-15T06:09:38.000Z",
     "sources": [
-      "docs/metrics.json (generated 2026-12-15)",
+      "https://mcp.maplespike.ca/health",
       "pipeline-core registry"
     ]
   },
