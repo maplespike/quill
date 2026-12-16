@@ -180,8 +180,8 @@ const featureValues: Record<string, Bi[]> = {
       </h1>
       <p class="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
         {t(
-          "Prices in Canadian dollars, per month. Free covers discovery and metadata. Pro unlocks full data queries and every MCP tool.",
-          "Prix en dollars canadiens, par mois. Le forfait gratuit couvre la découverte et les métadonnées. Pro débloque les requêtes complètes et tous les outils MCP.",
+          "Prices in Canadian dollars, per month. Free is discovery and metadata only: catalog, citations, compliance, and public releases, with no credit card required. Full data queries and the full MCP tool set need Pro.",
+          "Prix en dollars canadiens, par mois. Le forfait gratuit couvre la découverte et les métadonnées seulement : catalogue, citations, conformité et publications publiques, sans carte de crédit. Les requêtes complètes et l'ensemble complet des outils MCP exigent Pro.",
         )}
       </p>
     </div>
@@ -233,7 +233,7 @@ const featureValues: Record<string, Bi[]> = {
                       stroke-width="2"
                       stroke-linecap="round"
                       stroke-linejoin="round"
-                      class="mt-0.5 shrink-0 text-primary"
+                      class="mt-0.5 shrink-0 text-primary" aria-hidden="true" focusable="false"
                     >
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
@@ -329,10 +329,10 @@ const featureValues: Record<string, Bi[]> = {
                           stroke-width="2"
                           stroke-linecap="round"
                           stroke-linejoin="round"
-                          class="mx-auto text-primary"
+                          class="mx-auto text-primary" aria-hidden="true" focusable="false"
                         >
                           <polyline points="20 6 9 17 4 12" />
-                        </svg>
+                        </svg><span class="sr-only">{t("Included", "Inclus")}</span>
                       ) : (
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -344,11 +344,11 @@ const featureValues: Record<string, Bi[]> = {
                           stroke-width="2"
                           stroke-linecap="round"
                           stroke-linejoin="round"
-                          class="mx-auto text-muted-foreground/40"
+                          class="mx-auto text-muted-foreground/40" aria-hidden="true" focusable="false"
                         >
                           <line x1="18" x2="6" y1="6" y2="18" />
                           <line x1="6" x2="18" y1="6" y2="18" />
-                        </svg>
+                        </svg><span class="sr-only">{t("Not included", "Non inclus")}</span>
                       )
                     ) : (
                       <span class="text-sm">{tb(value)}</span>
