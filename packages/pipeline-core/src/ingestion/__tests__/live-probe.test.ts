@@ -177,7 +177,12 @@ describe('live data check workflow bounds', () => {
   it('names the in-flight endpoint when the step times out and does not call runModule', () => {
     assert.match(workflow, /timed out waiting on/);
     assert.match(workflow, /LIVE_SMOKE_ENDPOINT_FILE/);
-    assert.match(workflow, /--test-timeout=/);
+    // 2026-12-04 (#1466): no node-level --test-timeout. node:test applies it to
+    // the file's root test too, so a 25 s value killed the whole suite after 17
+    // of 78 endpoints. The step timeout plus the on_timeout trap are the
+    // overall bound; each `it()` keeps its own LIVE_PROBE_TIMEOUT_MS budget.
+    assert.doesNotMatch(workflow, /--test-timeout=/);
+    assert.match(workflow, /trap on_timeout TERM INT/);
     assert.match(workflow, /--test-force-exit/);
     assert.match(workflow, /--test-concurrency=1/);
     assert.doesNotMatch(smoke, /runModule\s*\(/);

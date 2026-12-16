@@ -16,6 +16,28 @@ import { probeEndpoint, LIVE_PROBE_MAX_ATTEMPTS, LIVE_PROBE_TIMEOUT_MS } from '.
 
 const shouldRun = process.env.LIVE_DATA_TEST === 'true';
 
+/**
+ * Endpoints this runner network cannot reach at all.
+ *
+ * Verified 2026-12-04 from all four fleet nodes: TCP connects, then the server
+ * resets the TLS handshake — `curl: (35) Recv failure: Connection reset by
+ * peer` in under 100 ms, with no peer certificate. Port 80 is filtered, an
+ * explicit TLS 1.2 cap and an X25519-only key share both still reset, and
+ * canada.ca from the same nodes answers 200, so this is an upstream block on
+ * our uplink rather than a quill regression. No retry can clear it, and the
+ * global-canada module cannot ingest its source from here either.
+ *
+ * The probe still runs so the run log records the current state. An expected
+ * failure is a `#` diagnostic instead of `not ok`; a response prints a line
+ * telling us to delete the entry. Any host not listed here still fails hard.
+ */
+const KNOWN_UNREACHABLE = new Map<string, string>([
+  [
+    'https://www.international.gc.ca',
+    'GC resets the TLS handshake from this uplink (global-canada module blocked with it)',
+  ],
+]);
+
 function noteEndpoint(url: string): void {
   const file = process.env.LIVE_SMOKE_ENDPOINT_FILE;
   if (file) fs.writeFileSync(file, url);
@@ -61,6 +83,16 @@ describe('Live endpoint smoke tests', { skip: !shouldRun }, () => {
     // The test name is the URL so a TAP `not ok` line names the endpoint.
     it(url, { timeout: LIVE_PROBE_TIMEOUT_MS * LIVE_PROBE_MAX_ATTEMPTS + 5_000 }, async () => {
       noteEndpoint(url);
+      const blocked = KNOWN_UNREACHABLE.get(url);
+      if (blocked) {
+        try {
+          const result = await probeEndpoint(url, { timeoutMs: 5_000, maxAttempts: 1 });
+          console.log(`# ${url} answers HTTP ${result.status} again — remove it from KNOWN_UNREACHABLE`);
+        } catch {
+          console.log(`# known-unreachable ${url}: ${blocked}`);
+        }
+        return;
+      }
       try {
         const result = await probeEndpoint(url);
         assert.ok(
