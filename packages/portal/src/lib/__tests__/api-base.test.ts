@@ -30,6 +30,14 @@ describe("deriveApiBase", () => {
     expect(deriveApiBase({ apiBase: "https://api.example.com", hostname: "ignored.example" })).toBe("https://api.example.com");
   });
 
+  test("ignores a stale relative /api base on a real host", () => {
+    expect(deriveApiBase({ apiBase: "/api", protocol: "https:", hostname: "quill.maplespike.ca" })).toBe("https://api.maplespike.ca");
+  });
+
+  test("keeps a relative /api base for local dev", () => {
+    expect(deriveApiBase({ apiBase: "/api", protocol: "http:", hostname: "localhost" })).toBe("/api");
+  });
+
   test("falls back to the public API with no window", () => {
     expect(deriveApiBase({})).toBe("https://api.maplespike.ca");
   });

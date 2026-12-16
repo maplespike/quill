@@ -58,7 +58,7 @@ const apiEndpoints: { method: string; path: string; desc: Bi }[] = [
   { method: "GET", path: "/v1/usage", desc: { en: "Current billing period usage", fr: "Utilisation de la période de facturation actuelle" } },
   // Data
   { method: "GET", path: "/v1/gov/releases", desc: { en: "Latest government data releases", fr: "Dernières publications de données gouvernementales" } },
-  { method: "GET", path: "/v1/gov/search?query=", desc: { en: "Full-text search across all sources", fr: "Recherche plein texte dans toutes les sources" } },
+  { method: "GET", path: "/v1/gov/search?q=", desc: { en: "Full-text search across all sources", fr: "Recherche plein texte dans toutes les sources" } },
   { method: "GET", path: "/v1/citation/:hash", desc: { en: "Retrieve citation by SHA-256 hash", fr: "Récupérer une citation par hachage SHA-256" } },
   { method: "GET", path: "/v1/signals", desc: { en: "Cross-reference signals (requires engine)", fr: "Signaux de recoupement (nécessite le moteur)" } },
   // AI (edge worker)
@@ -138,6 +138,17 @@ const errorCodes = [
 
     <!-- Main content -->
     <div class="docs-content">
+      <details class="mb-8 rounded-lg border lg:hidden">
+        <summary class="cursor-pointer px-4 py-3 text-sm font-medium">{t("Contents", "Sommaire")}</summary>
+        <nav class="space-y-1 px-2 pb-3" aria-label={t('On this page', 'Sur cette page')}>
+          {sections.map((s) => (
+            <a href={`#${s.id}`} class="flex items-center gap-2 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
+              <span class="text-xs font-mono text-primary/60">{s.num}</span>
+              <span>{tb(s.label)}</span>
+            </a>
+          ))}
+        </nav>
+      </details>
       <McpSetupWizard lang={lang} />
       <!-- ═══ 00: QUICKSTART ═══ -->
       <section id="quickstart" class="mb-16 scroll-mt-24">
@@ -162,9 +173,9 @@ const errorCodes = [
             <span class="text-muted-foreground">// {t("30-second quickstart", "Démarrage rapide en 30 secondes")}</span><br /><br />
             <span class="text-muted-foreground">$</span> curl -s https://api.maplespike.ca/v1/gov/search \<br />
             &nbsp;&nbsp;-H <span class="text-[#D4A017]">&quot;X-API-Key: ms_live_...&quot;</span> \<br />
-            &nbsp;&nbsp;-G -d <span class="text-[#D4A017]">&quot;query=housing&quot;</span> \<br />
+            &nbsp;&nbsp;-G -d <span class="text-[#D4A017]">&quot;q=housing&quot;</span> \<br />
             &nbsp;&nbsp;-d <span class="text-[#D4A017]">&quot;jurisdiction=federal&quot;</span> \<br />
-            &nbsp;&nbsp;-d <span class="text-[#D4A017]">&quot;_limit=2&quot;</span> | jq .<br /><br />
+            &nbsp;&nbsp;-d <span class="text-[#D4A017]">&quot;limit=2&quot;</span> | jq .<br /><br />
             &#123;<br />
             &nbsp;&nbsp;<span class="text-[#D4A017]">&quot;success&quot;</span>: true,<br />
             &nbsp;&nbsp;<span class="text-[#D4A017]">&quot;data&quot;</span>: &#123; <span class="text-[#D4A017]">&quot;releases&quot;</span>: [...] &#125;,<br />
@@ -185,7 +196,7 @@ const errorCodes = [
               "Get one free at",
               "Obtenez-en une gratuitement à l'",
             )} <a href="/signup" class="text-[#0891B2] hover:underline">{t("signup", "inscription")}</a> {t(
-              "— 1,000 calls/month included. Or pass",
+              "for discovery and metadata (1,000 calls/month, no card). Full data search like the call above needs Pro. Or pass",
               "— 1 000 appels/mois inclus. Ou passez",
             )} <code class="px-1 py-0.5 bg-muted rounded text-xs font-mono">_mock=true</code> {t("for sample data with no upstream hit.", "pour des données d'exemple sans appel en amont.")}</span>
           </CardContent>
@@ -333,7 +344,7 @@ const errorCodes = [
                       }`}>{ep.method}</span>
                     </td>
                     <td class="p-3 font-mono text-xs">{ep.path}</td>
-                    <td class="p-3 text-muted-foreground">{ep.desc}</td>
+                    <td class="p-3 text-muted-foreground">{tb(ep.desc)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -742,7 +753,7 @@ const errorCodes = [
         <div class="flex flex-col sm:flex-row gap-3 mb-4">
           <div class="relative flex-1">
             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <Input id="mcp-search" placeholder={t(`Filter ${statsData.tools} tools by name or description...`, `Filtrer ${statsData.tools} outils par nom ou description…`)} className="pl-9 text-sm" />
+            <Input id="mcp-search" placeholder={t(`Filter ${mcpTools.length} tools by name or description...`, `Filtrer ${mcpTools.length} outils par nom ou description…`)} className="pl-9 text-sm" />
           </div>
           <select id="mcp-category" class="text-sm border rounded-md px-3 py-2 bg-background">
             <option value="">{t("All categories", "Toutes les catégories")}</option>
@@ -763,7 +774,7 @@ const errorCodes = [
               </thead>
               <tbody id="mcp-tbody">
                 {mcpTools.map((tool) => (
-                  <tr class="border-b last:border-0 hover:bg-muted/50 mcp-row" data-cat={tool.cat} data-cat-fr={catFr[tool.cat] || tool.cat} data-name={tool.name} data-desc={tb(tool.desc)}>
+                  <tr class="border-b last:border-0 hover:bg-muted/50 mcp-row" data-cat={tool.cat} data-cat-label={catLabel(tool.cat)} data-name={tool.name} data-desc={tb(tool.desc)}>
                     <td class="p-3">
                       <span class="text-xs font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded">{catLabel(tool.cat)}</span>
                     </td>
@@ -797,13 +808,13 @@ const errorCodes = [
           const filteredLabel = document.getElementById('mcp-filtered-label');
           if (!search || !category || !tbody) return;
 
-          // Populate category dropdown from data-cat attributes (label from data-cat-fr for the current locale)
+          // Populate category dropdown from data-cat attributes (label rendered in the page language)
           const cats = [...new Set([...tbody.querySelectorAll('.mcp-row')].map(r => r.dataset.cat))].sort();
           cats.forEach(c => {
             const opt = document.createElement('option');
             opt.value = c;
             const row = tbody.querySelector('.mcp-row[data-cat="' + c + '"]');
-            opt.textContent = (row && row.dataset.catFr) || c;
+            opt.textContent = (row && row.dataset.catLabel) || c;
             category.appendChild(opt);
           });
 

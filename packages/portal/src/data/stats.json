@@ -2,12 +2,12 @@
   "_meta": {
     "generatedAt": "2026-10-16T19:56:26.000Z",
     "sources": [
-      "https://mcp.maplespike.ca/health",
+      "docs/metrics.json (generated 2026-12-15)",
       "pipeline-core registry"
     ]
   },
-  "tools": 185,
+  "tools": 186,
   "modules": 207,
   "jurisdictions": 13,
-  "linesOfTs": "~220K"
+  "linesOfTs": "~247K"
 }

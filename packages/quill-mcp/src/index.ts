@@ -309,7 +309,7 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
   }
 
   if (path === '/health') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
     res.end(JSON.stringify({ status: 'ok', tools: tools.length }));
     return;
   }

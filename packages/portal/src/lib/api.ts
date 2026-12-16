@@ -1,11 +1,12 @@
-// Derive API base from runtime config — defaults to same-origin /api proxy
+import { deriveApiBase } from './api-base';
+
+// Derive API base from runtime config. The public portal has no same-origin
+// /api proxy, so deriveApiBase points at the api subdomain in production.
 function getApiBase(): string {
   if (import.meta.env.PUBLIC_API_BASE) return import.meta.env.PUBLIC_API_BASE;
-  if (typeof window !== 'undefined') {
-    if (window.MAPLESPIKE?.apiBase) return window.MAPLESPIKE.apiBase + '/v1';
-    return '/api/v1';
-  }
-  return '/api/v1';
+  return deriveApiBase({
+    apiBase: typeof window !== 'undefined' ? window.MAPLESPIKE?.apiBase : undefined,
+  }) + '/v1';
 }
 const API_BASE = getApiBase();
 
