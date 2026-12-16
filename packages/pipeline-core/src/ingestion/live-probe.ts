@@ -18,13 +18,26 @@ export class LiveProbeError extends Error {
   readonly url: string;
   readonly attempts: number;
   readonly timedOut: boolean;
+  /** HTTP status when the endpoint answered, else null. */
+  readonly status: number | null;
+  /** Wall time across all attempts, so a failure line shows how slow it was. */
+  readonly latencyMs: number;
 
-  constructor(message: string, url: string, attempts: number, timedOut: boolean) {
+  constructor(
+    message: string,
+    url: string,
+    attempts: number,
+    timedOut: boolean,
+    status: number | null = null,
+    latencyMs = 0,
+  ) {
     super(message);
     this.name = 'LiveProbeError';
     this.url = url;
     this.attempts = attempts;
     this.timedOut = timedOut;
+    this.status = status;
+    this.latencyMs = latencyMs;
   }
 }
 
@@ -43,13 +56,15 @@ function isTimeout(err: unknown): boolean {
 export async function probeEndpoint(
   url: string,
   options: { timeoutMs?: number; maxAttempts?: number; fetchImpl?: typeof fetch } = {},
-): Promise<{ status: number; url: string }> {
+): Promise<{ status: number; url: string; attempts: number; latencyMs: number }> {
   const timeoutMs = options.timeoutMs ?? LIVE_PROBE_TIMEOUT_MS;
   const maxAttempts = options.maxAttempts ?? LIVE_PROBE_MAX_ATTEMPTS;
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1) {
     throw new LiveProbeError(`retry cap must be a positive integer for ${url}`, url, 0, false);
   }
   const doFetch = options.fetchImpl ?? globalThis.fetch;
+  const startedAt = Date.now();
+  const elapsed = () => Date.now() - startedAt;
   let last: LiveProbeError | null = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -68,15 +83,17 @@ export async function probeEndpoint(
       // naming the URL. Any other status means the endpoint responded.
       if (res.status >= 500 || res.status === 408 || res.status === 429) {
         last = new LiveProbeError(
-          `HTTP ${res.status} from ${url} (attempt ${attempt}/${maxAttempts})`,
+          `HTTP ${res.status} from ${url} (attempt ${attempt}/${maxAttempts}, latency ${elapsed()}ms)`,
           url,
           attempt,
           false,
+          res.status,
+          elapsed(),
         );
         if (attempt < maxAttempts) continue;
         throw last;
       }
-      return { status: res.status, url };
+      return { status: res.status, url, attempts: attempt, latencyMs: elapsed() };
     } catch (err) {
       if (err instanceof LiveProbeError) {
         if (attempt >= maxAttempts) throw err;
@@ -87,11 +104,13 @@ export async function probeEndpoint(
       const detail = err instanceof Error ? err.message : String(err);
       last = new LiveProbeError(
         timedOut
-          ? `timed out after ${timeoutMs}ms waiting on ${url} (attempt ${attempt}/${maxAttempts})`
-          : `request failed waiting on ${url} (attempt ${attempt}/${maxAttempts}): ${detail}`,
+          ? `timed out after ${timeoutMs}ms waiting on ${url} (attempt ${attempt}/${maxAttempts}, latency ${elapsed()}ms)`
+          : `request failed waiting on ${url} (attempt ${attempt}/${maxAttempts}, latency ${elapsed()}ms): ${detail}`,
         url,
         attempt,
         timedOut,
+        null,
+        elapsed(),
       );
       if (attempt >= maxAttempts) throw last;
     }
