@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Provenance chain from publisher record to source URL, retrieval time, data hash, licence basis, and MCP or REST delivery.">
+<title>Provenance chain from publisher record to source URL, retrieval time, data hash, licence basis, and MCP or REST delivery.</title>
+<rect width="1200" height="630" fill="#f7f2e7"/>
+<rect x="36" y="36" width="1128" height="558" fill="#fffdf6" stroke="#2b2620" stroke-width="2"/>
+<rect x="36" y="36" width="1128" height="10" fill="#b33a2b"/>
+<text x="72" y="118" font-family="Georgia, serif" font-size="44" fill="#2b2620">Provenance, field by field</text>
+<text x="72" y="156" font-family="Helvetica, Arial, sans-serif" font-size="21" fill="#5a5245">Every Quill record carries its chain. No chain, no record.</text>
+<rect x="72" y="220" width="240" height="118" fill="#ffffff" stroke="#2b2620" stroke-width="1.5"/>
+<rect x="72" y="220" width="240" height="8" fill="#b33a2b"/>
+<text x="90" y="272" font-family="Menlo, Consolas, monospace" font-size="23" fill="#2b2620">publisher</text>
+<text x="90" y="306" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#5a5245">who published it</text>
+<circle cx="284" cy="250" r="13" fill="none" stroke="#b33a2b" stroke-width="2"/><text x="284" y="256" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#b33a2b">1</text>
+<path d="M 312 279 L 344 279" stroke="#2b2620" stroke-width="2" marker-end="url(#a)"/>
+<rect x="344" y="220" width="240" height="118" fill="#ffffff" stroke="#2b2620" stroke-width="1.5"/>
+<rect x="344" y="220" width="240" height="8" fill="#b33a2b"/>
+<text x="362" y="272" font-family="Menlo, Consolas, monospace" font-size="23" fill="#2b2620">record</text>
+<text x="362" y="306" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#5a5245">the public record</text>
+<circle cx="556" cy="250" r="13" fill="none" stroke="#b33a2b" stroke-width="2"/><text x="556" y="256" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#b33a2b">2</text>
+<path d="M 584 279 L 616 279" stroke="#2b2620" stroke-width="2" marker-end="url(#a)"/>
+<rect x="616" y="220" width="240" height="118" fill="#ffffff" stroke="#2b2620" stroke-width="1.5"/>
+<rect x="616" y="220" width="240" height="8" fill="#b33a2b"/>
+<text x="634" y="272" font-family="Menlo, Consolas, monospace" font-size="23" fill="#2b2620">source_url</text>
+<text x="634" y="306" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#5a5245">where it lives</text>
+<circle cx="828" cy="250" r="13" fill="none" stroke="#b33a2b" stroke-width="2"/><text x="828" y="256" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#b33a2b">3</text>
+<path d="M 856 279 L 888 279" stroke="#2b2620" stroke-width="2" marker-end="url(#a)"/>
+<rect x="888" y="220" width="240" height="118" fill="#ffffff" stroke="#2b2620" stroke-width="1.5"/>
+<rect x="888" y="220" width="240" height="8" fill="#b33a2b"/>
+<text x="906" y="272" font-family="Menlo, Consolas, monospace" font-size="23" fill="#2b2620">retrieved_at</text>
+<text x="906" y="306" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#5a5245">when we fetched it</text>
+<circle cx="1100" cy="250" r="13" fill="none" stroke="#b33a2b" stroke-width="2"/><text x="1100" y="256" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#b33a2b">4</text>
+<path d="M 1008 338 L 1008 370 L 192 370 L 192 388" fill="none" stroke="#2b2620" stroke-width="2" marker-end="url(#a)"/>
+<rect x="72" y="388" width="240" height="118" fill="#ffffff" stroke="#2b2620" stroke-width="1.5"/>
+<rect x="72" y="388" width="240" height="8" fill="#b33a2b"/>
+<text x="90" y="440" font-family="Menlo, Consolas, monospace" font-size="23" fill="#2b2620">data_hash</text>
+<text x="90" y="474" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#5a5245">proof it did not change</text>
+<circle cx="284" cy="418" r="13" fill="none" stroke="#b33a2b" stroke-width="2"/><text x="284" y="424" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#b33a2b">5</text>
+<path d="M 312 447 L 344 447" stroke="#2b2620" stroke-width="2" marker-end="url(#a)"/>
+<rect x="344" y="388" width="240" height="118" fill="#ffffff" stroke="#2b2620" stroke-width="1.5"/>
+<rect x="344" y="388" width="240" height="8" fill="#b33a2b"/>
+<text x="362" y="440" font-family="Menlo, Consolas, monospace" font-size="23" fill="#2b2620">licence</text>
+<text x="362" y="474" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#5a5245">basis for reuse</text>
+<circle cx="556" cy="418" r="13" fill="none" stroke="#b33a2b" stroke-width="2"/><text x="556" y="424" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#b33a2b">6</text>
+<path d="M 584 447 L 616 447" stroke="#2b2620" stroke-width="2" marker-end="url(#a)"/>
+<rect x="616" y="388" width="240" height="118" fill="#ffffff" stroke="#2b2620" stroke-width="1.5"/>
+<rect x="616" y="388" width="240" height="8" fill="#b33a2b"/>
+<text x="634" y="440" font-family="Menlo, Consolas, monospace" font-size="23" fill="#2b2620">delivery</text>
+<text x="634" y="474" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#5a5245">MCP or REST</text>
+<circle cx="828" cy="418" r="13" fill="none" stroke="#b33a2b" stroke-width="2"/><text x="828" y="424" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#b33a2b">7</text>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#2b2620"/></marker></defs>
+<text x="72" y="566" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#5a5245">207 modules · 186 MCP tools · 13 jurisdictions · dated 2026-12-17</text>
+<text x="1128" y="566" text-anchor="end" font-family="Georgia, serif" font-size="20" fill="#b33a2b">Quill by MapleSpike</text>
+</svg>
