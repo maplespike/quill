@@ -99,6 +99,7 @@ describe('Public Record design contracts', () => {
     expect(landing).toContain('Provenance chain from publisher record');
     expect(landing).toContain('Chaîne de provenance');
     expect(landing).toContain('Diagram · not a map or dataset');
+    expect(landing).toContain('№ 002');
     expect(landing).not.toContain('AI-generated illustration');
     for (const lang of ['en', 'fr']) {
       const svg = read(`public/assets/quill-provenance-chain-${lang}.svg`);
