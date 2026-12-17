@@ -94,7 +94,7 @@ const isProductSurface = PRODUCT_SURFACES.some(
 ---
 
 <!DOCTYPE html>
-<html lang={lang} data-theme="ink-and-paper" class="theme-ink-and-paper">
+<html lang={lang === 'fr' ? "fr-CA" : "en-CA"} data-theme="ink-and-paper" class="theme-ink-and-paper">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -110,11 +110,15 @@ const isProductSurface = PRODUCT_SURFACES.some(
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content={lang === 'fr' ? "Quill par MapleSpike, carte typographique pour les données publiques canadiennes avec provenance." : "Quill by MapleSpike, typographic card for Canadian public data with provenance."} />
+    <meta property="og:locale" content={lang === 'fr' ? "fr_CA" : "en_CA"} />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={`${title} | MapleSpike`} />
     <meta name="twitter:description" content={descriptionResolved} />
     <meta name="twitter:image" content={`${base}${ogImageUrl}`} />
+    <meta name="twitter:image:alt" content={lang === 'fr' ? "Quill par MapleSpike, carte typographique pour les données publiques canadiennes avec provenance." : "Quill by MapleSpike, typographic card for Canadian public data with provenance."} />
+    <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#f4f2ec" />

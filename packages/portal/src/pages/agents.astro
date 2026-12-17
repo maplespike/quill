@@ -139,6 +139,15 @@ const tb = (bi: Bi) => pickBi(lang, bi);
     </div>
   </section>
 
+  <section class="py-10 border-b border-border/60">
+    <div class="container mx-auto px-4 max-w-4xl">
+      <figure>
+        <img src={lang === 'fr' ? "/assets/quill-agents-diagram-fr.svg" : "/assets/quill-agents-diagram-en.svg"} alt={t("One MCP or REST config reaches 186 tools across 207 modules and 13 jurisdictions, dated 2026-12-17.", "Une configuration MCP ou REST donne accès à 186 outils répartis sur 207 modules et 13 administrations, daté du 2026-12-17.")} width="1200" height="630" loading="lazy" class="w-full h-auto border border-border" />
+        <figcaption class="mt-2 text-xs text-muted-foreground">{t("Sample workflow. Counts dated 2026-12-17.", "Flux d'exemple. Comptes datés du 2026-12-17.")}</figcaption>
+      </figure>
+    </div>
+  </section>
+
   <!-- MCP Config Snippet -->
   <section class="py-12 md:py-16 border-b border-border/60 bg-card/20">
     <div class="container mx-auto px-4 max-w-3xl text-center">
