@@ -608,8 +608,8 @@ export default function SignupForm() {
 
 function ProviderButton({ provider, base }: { provider: Provider; base: string }) {
   const icons: Record<string, string> = {
-    casdoor: "🔑",
-    github: "🐙",
+    casdoor: "ID",
+    github: "GH",
     google: "G",
     microsoft: "M",
   };
