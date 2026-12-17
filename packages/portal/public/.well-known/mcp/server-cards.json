@@ -24,7 +24,7 @@
       "auth": "Authorization: Bearer <api key> — keys are issued at https://quill.maplespike.ca/signup",
       "toolCount": 186,
       "moduleCount": 207,
-      "countsAsOf": "2026-12-15",
+      "countsAsOf": "2026-12-16",
       "documents": {
         "llms": "https://quill.maplespike.ca/llms.txt",
         "agentsIndex": "https://quill.maplespike.ca/agents.json",
