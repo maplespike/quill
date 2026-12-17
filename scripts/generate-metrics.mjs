@@ -188,6 +188,21 @@ const metrics = {
   packages: {
     total: allPackages.length,
     names: allPackages,
+    directoryCount: packageDirEntries.length,
+    // Directories under packages/ that are not counted above, with the
+    // reason, so "14 packages, 17 directories" reads as explained, not drift.
+    excludedDirs: packageDirEntries
+      .map(d => d.name)
+      .filter(name => !allPackages.includes(name))
+      .sort()
+      .map(name => ({
+        name,
+        reason: {
+          'edge-worker': 'Cloudflare Worker (wrangler.toml), no package.json',
+          ingestion: 'test fixtures and vitest config only, no package.json',
+          'sdk-shell': 'single shell script, no package.json',
+        }[name] ?? 'no package.json',
+      })),
   },
   externalEndpoints: {
     estimated: 1141,

@@ -134,8 +134,13 @@ jobs:
           }
           trap on_timeout TERM INT
           cd packages/pipeline-core || exit 1
+          # --test-timeout bounds the whole file, not one endpoint: at
+          # 25000ms the suite of ~78 sequential probes was killed at 25s
+          # every night and the issue named no endpoint (see #1491).
+          # Per-endpoint bound stays in the test (8s x 2 attempts + 5s).
+          # 420s sits under this step's 8 minute timeout.
           LIVE_DATA_TEST=true pnpm exec tsx --test \
-            --test-timeout=25000 \
+            --test-timeout=420000 \
             --test-force-exit \
             --test-concurrency=1 \
             "src/ingestion/__tests__/live/endpoint-smoke.test.ts" \
@@ -149,32 +154,97 @@ jobs:
         id: check-failures
         if: always()
         run: |
-          # Failures can arrive as TAP `not ok` (spec reporter), as the
-          # `# fail N` summary line, or as the step-timeout line that names
-          # the URL. Any one of those opens the issue.
-          if [ -f /tmp/live-test-output.txt ] && grep -qE '^not ok|^# fail [1-9]|timed out waiting on|timed out after' /tmp/live-test-output.txt; then
+          # One line per failed endpoint, each naming URL, status or timeout,
+          # latency, and owning modules (the # probe-fail lines), plus the
+          # TAP summary counts. That is what lands in the rolling issue.
+          if [ -f /tmp/live-test-output.txt ] && grep -qE '^# probe-fail|^not ok|^# fail [1-9]|timed out waiting on|timed out after' /tmp/live-test-output.txt; then
             echo "failures<<EOF" >> $GITHUB_ENV
-            grep -E '^not ok|^# fail [1-9]|timed out waiting on|timed out after' /tmp/live-test-output.txt | head -20 >> $GITHUB_ENV
+            grep -E '^# (pass|fail|skipped) ' /tmp/live-test-output.txt >> $GITHUB_ENV || true
+            grep -E '^# probe-fail' /tmp/live-test-output.txt | head -40 >> $GITHUB_ENV || true
+            grep -E 'timed out waiting on' /tmp/live-test-output.txt | head -5 >> $GITHUB_ENV || true
             echo "EOF" >> $GITHUB_ENV
             echo "has_failures=true" >> $GITHUB_ENV
           else
             echo "has_failures=false" >> $GITHUB_ENV
           fi
 
-      - name: Create issue on failure
+      # Rolling issue, not a daily filing. The old step created a fresh
+      # issue every failing night (21 open by 2026-12-16) and nobody could
+      # tell a new break from last week's. Now: find the existing
+      # [LIVE-DATA] issue (any state, newest first), reopen if needed, and
+      # rewrite its body with the latest run. Create only if none exists.
+      # A passing run closes it, so an open rolling issue always means
+      # "failing as of the last run".
+      - name: Update rolling issue on failure
         if: always() && env.has_failures == 'true'
         uses: actions/github-script@v9
         with:
           script: |
             const failures = process.env.failures || 'Unknown';
-            const summary = 'Live data check failed with:\n\n```\n' + failures + '\n```\n\nSee workflow run: ' + context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId;
-            github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title: '[LIVE-DATA] Endpoint failures detected on ' + new Date().toISOString().slice(0, 10),
-              body: summary,
-              labels: ['bug', 'p2']
-            })
+            const runUrl = context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId;
+            const today = new Date().toISOString().slice(0, 10);
+            const body = [
+              'Rolling issue for the nightly live-data check. This body is rewritten on every failing run; the issue closes on the next passing run. Do not file daily duplicates.',
+              '',
+              'Latest failing run: ' + today + ' (' + runUrl + ')',
+              '',
+              'Each line names the endpoint URL, HTTP status or timeout, latency, and owning modules:',
+              '',
+              '```',
+              failures,
+              '```',
+            ].join('\n');
+            const found = await github.rest.search.issuesAndPullRequests({
+              q: 'repo:' + context.repo.owner + '/' + context.repo.repo + ' is:issue in:title "[LIVE-DATA]"',
+              sort: 'created',
+              order: 'desc',
+              per_page: 1,
+            });
+            const existing = found.data.items[0];
+            if (existing) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                title: '[LIVE-DATA] Endpoint failures (rolling)',
+                body,
+                state: 'open',
+              });
+              core.info('Updated rolling issue #' + existing.number);
+            } else {
+              const created = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: '[LIVE-DATA] Endpoint failures (rolling)',
+                body,
+                labels: ['bug', 'p2'],
+              });
+              core.info('Created rolling issue #' + created.data.number);
+            }
+
+      - name: Close rolling issue on success
+        if: always() && env.has_failures == 'false' && steps.live-tests.outcome == 'success'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const found = await github.rest.search.issuesAndPullRequests({
+              q: 'repo:' + context.repo.owner + '/' + context.repo.repo + ' is:issue is:open in:title "[LIVE-DATA]"',
+              sort: 'created',
+              order: 'desc',
+              per_page: 20,
+            });
+            const runUrl = context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId;
+            for (const issue of found.data.items) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                state: 'closed',
+                state_reason: 'completed',
+                body: 'Live-data check passed on ' + new Date().toISOString().slice(0, 10) + ' (' + runUrl + '). Closing. The next failing run reopens the rolling issue instead of filing a new one.',
+              });
+              core.info('Closed #' + issue.number);
+            }
 
       - name: Fail the check when an endpoint failed
         if: always() && (env.has_failures == 'true' || steps.live-tests.outcome == 'failure' || steps.live-tests.outcome == 'cancelled')
