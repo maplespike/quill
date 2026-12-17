@@ -93,13 +93,22 @@ describe('Public Record design contracts', () => {
     }
   });
 
-  test('artwork is explicitly decorative with a reproducible local workflow', () => {
-    expect(landing).toMatch(/<img[^>]+public-record\.webp[^>]+alt=""/);
-    const provenance = JSON.parse(read('public/assets/public-record-art.json'));
-    expect(provenance.model).toBe('epicrealismXL_pureFix.safetensors');
-    expect(provenance.seed).toBe(10902026);
-    expect(provenance.workflow['7'].class_type).toBe('SaveImage');
-    expect(provenance.purpose).toContain('Not a map');
+  test('hero is the deterministic provenance chain diagram, EN and FR', () => {
+    expect(landing).toContain('quill-provenance-chain-en.svg');
+    expect(landing).toContain('quill-provenance-chain-fr.svg');
+    expect(landing).toContain('Provenance chain from publisher record');
+    expect(landing).toContain('Chaîne de provenance');
+    expect(landing).toContain('Diagram · not a map or dataset');
+    expect(landing).toContain('№ 002');
+    expect(landing).not.toContain('AI-generated illustration');
+    for (const lang of ['en', 'fr']) {
+      const svg = read(`public/assets/quill-provenance-chain-${lang}.svg`);
+      for (const field of ['publisher', 'record', 'source_url', 'retrieved_at', 'data_hash', 'licence', 'delivery']) {
+        expect(svg).toContain(field);
+      }
+      expect(svg).toContain('207');
+      expect(svg).toContain('186');
+    }
   });
 
   test('imagery markers stay editorial, not emoji or stale social art', () => {
