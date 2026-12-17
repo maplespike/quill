@@ -8,6 +8,14 @@ const landing = read('src/components/LandingBody.astro');
 const header = read('src/components/SiteHeader.astro');
 const css = read('src/styles/editorial.css');
 const script = read('public/script.js');
+const agents = read('src/pages/agents.astro');
+const workspace = read('src/pages/workspace.astro');
+const claims = read('src/pages/claims.astro');
+const verify = read('src/pages/verify.astro');
+const signup = read('src/components/SignupForm.tsx');
+const browserconfig = read('public/browserconfig.xml');
+const ogSvg = read('public/og-image.svg');
+const ogGenerator = read('scripts/gen-og-image.mjs');
 
 describe('Public Record design contracts', () => {
   test('every route gets the same local-font theme and one main landmark', () => {
@@ -92,5 +100,20 @@ describe('Public Record design contracts', () => {
     expect(provenance.seed).toBe(10902026);
     expect(provenance.workflow['7'].class_type).toBe('SaveImage');
     expect(provenance.purpose).toContain('Not a map');
+  });
+
+  test('imagery markers stay editorial, not emoji or stale social art', () => {
+    const emojiMarkers = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2712}\u{2714}-\u{27BF}]/u;
+    for (const source of [agents, workspace, claims, verify, signup]) {
+      expect(source).not.toMatch(emojiMarkers);
+    }
+    expect(browserconfig).toContain('/icon-512.png');
+    expect(browserconfig).not.toContain('maplespike_logo_v2_00002_');
+    expect(ogGenerator).toContain('${name}.svg');
+    expect(ogSvg).toContain('#f4f2ec');
+    expect(ogSvg).toContain('quill.maplespike.ca');
+    expect(ogSvg).not.toContain('Inter');
+    expect(ogSvg).not.toContain('144');
+    expect(ogSvg).not.toContain('maplespike.lan');
   });
 });
