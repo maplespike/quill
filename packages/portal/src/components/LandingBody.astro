@@ -24,7 +24,8 @@ const exampleResponse = JSON.stringify({ data: { sha256: 'sha256:9f86d081884c7d6
     <div class="hero-copy">
       <p class="eyebrow"><span class="editorial-dot" aria-hidden="true"></span>{t('CANADIAN PUBLIC DATA. CONNECTED.', 'LES DONNÉES PUBLIQUES CANADIENNES. RELIÉES.')}</p>
       <h1 id="hero-title">{t('The public record.', 'Les dossiers publics.')}<br /><em>{t('An open possibility.', 'Un monde de possibles.')}</em></h1>
-      <p class="hero-description">{t('Find the source. Follow the story. Build something that matters. Quill connects Canada’s public-sector data to you and your AI tools.', 'Trouvez la source. Suivez l’histoire. Créez quelque chose d’utile. Quill relie les données du secteur public canadien à vous et à vos outils IA.')}</p>
+      <p class="hero-description">{t(`Canadian government data for you and your AI: ${stats.modules} modules and ${stats.tools} MCP tools, with sources you can check. Free key for discovery and metadata, no credit card. Full data search on Pro.`, `Les données du gouvernement canadien pour vous et votre IA : ${stats.modules} modules et ${stats.tools} outils MCP, avec des sources vérifiables. Clé gratuite pour la découverte et les métadonnées, sans carte de crédit. Recherche complète avec Pro.`)}</p>
+      <div class="hero-links"><a class="quill-button light-button" href={url('/signup')}>{t('Get a free API key, no card', 'Obtenir une clé gratuite, sans carte')} <span aria-hidden="true">↗</span></a><a class="text-link" href={url('/pricing')}>{t('See pricing (CAD)', 'Voir les tarifs ($ CA)')}</a></div>
       <form class="hero-search relative" action={url('/explorer')} method="GET" role="search">
         <label class="sr-only" for="landing-query">{t('Search public data', 'Rechercher des données publiques')}</label>
         <span aria-hidden="true" class="search-symbol">⌕</span>

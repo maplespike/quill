@@ -688,6 +688,7 @@ export default {
 
 function jsonResponse(body: any, status = 200, extraHeaders: Record<string, string> = {}): Response {
   const headers: Record<string, string> = {
+    'Access-Control-Allow-Origin': '*',
     'Content-Type': 'application/json',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'X-MapleSpike-Source': 'edge-ai',

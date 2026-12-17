@@ -32,8 +32,8 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
       </h1>
       <p class="mt-2 text-lg text-muted-foreground">
         {t(
-          `Search across ${statsData.modules} data modules spanning federal, provincial, and municipal government sources.`,
-          `Recherchez dans ${statsData.modules} modules de données couvrant les sources gouvernementales fédérales, provinciales et municipales.`,
+          `Search public releases free, no key needed. Full search across all ${statsData.modules} data modules is on Pro.`,
+          `Recherchez les publications publiques gratuitement, sans clé. La recherche complète dans les ${statsData.modules} modules est offerte avec Pro.`,
         )}
       </p>
     </div>
@@ -177,11 +177,15 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
     (function () {
       "use strict";
 
-      // Live search against the real API via the portal's same-origin /api
-      // reverse proxy (server.py). The default table is empty. A failed
-      // request stays empty and says the API is unreachable.
+      // Live search against the real API. config.js points apiBase at the
+      // api subdomain in production (the static portal has no /api proxy).
+      // Full dataset search (/v1/gov/search) needs a Pro key by design, so
+      // visitors without one search the public releases feed instead and
+      // are told plainly that it is a preview, not the full catalog.
       var cfg = window.MAPLESPIKE || {};
-      var apiBase = (cfg.apiBase || "") ? cfg.apiBase + "/v1" : "/api/v1";
+      var apiBase = (cfg.apiBase && cfg.apiBase.charAt(0) !== "/")
+        ? cfg.apiBase.replace(/\/$/, "") + "/v1"
+        : "https://api.maplespike.ca/v1";
 
       var form = document.getElementById("explorer-form");
       var tbody = document.getElementById("explorer-results");
@@ -206,9 +210,15 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
         unavailable: L("· unavailable (API)", "· indisponible (API)"),
         unreachable: L("· API unreachable", "· API injoignable"),
         unreachableBody: L(
-          "The live API is unreachable. Try the search again later.",
-          "L'API en direct est injoignable. Réessayez la recherche plus tard.",
+          "The live API is unreachable. Try the search again later, or check the status page.",
+          "L'API en direct est injoignable. Réessayez plus tard, ou vérifiez la page d'état.",
         ),
+        preview: L("· public preview", "· aperçu public"),
+        previewBody: L(
+          "This is the free public preview: recent government releases only. Full search across every dataset needs a Pro key. ",
+          "Ceci est l'aperçu public gratuit : publications gouvernementales récentes seulement. La recherche complète exige une clé Pro. ",
+        ),
+        seePricing: L("See pricing", "Voir les tarifs"),
         govModule: L("Government", "Gouvernement"),
       };
 
@@ -273,18 +283,73 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
         statusEl.className = "ml-2 text-xs font-medium " + (kind === "live" ? "text-emerald-500" : "text-amber-500");
       }
 
+      function storedKey() {
+        try { return localStorage.getItem("quill-api-key") || ""; } catch (e) { return ""; }
+      }
+
+      function showUnreachable() {
+        tbody.innerHTML =
+          '<tr><td colspan="5" class="px-4 py-10 text-center text-sm text-muted-foreground">' +
+          STR.unreachableBody +
+          "</td></tr>";
+        setCounts(0, 0);
+        setStatus(STR.unreachable, "warn");
+      }
+
+      // Free public preview: /v1/gov/releases is public and free-tier
+      // allowed. Filter it by the query words on the client.
+      async function searchPreview(query, limit) {
+        var resp = await fetch(apiBase + "/gov/releases?limit=100");
+        if (!resp.ok) throw new Error("releases " + resp.status);
+        var body = await resp.json();
+        var data = body.data || body;
+        var words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        var releases = (data.releases || []).filter(function (r) {
+          var hay = ((r.title || "") + " " + (r.description || "") + " " + (r.category || "") + " " + (r.source || "")).toLowerCase();
+          return words.every(function (w) { return hay.indexOf(w) !== -1; });
+        }).slice(0, limit || 25);
+        var results = releases.map(function (r) {
+          return {
+            title: r.title,
+            description: r.description,
+            url: r.data_url || r.url || "",
+            category: r.category,
+            source: r.source,
+            date: r.release_date || r.date || "",
+          };
+        });
+        setStatus(STR.preview, "warn");
+        renderResults(results, query);
+        var note = document.createElement("tr");
+        note.innerHTML =
+          '<td colspan="5" class="px-4 py-3 text-center text-xs text-muted-foreground">' +
+          esc(STR.previewBody) +
+          '<a href="/pricing" class="font-medium text-primary hover:underline">' + esc(STR.seePricing) + "</a></td>";
+        tbody.appendChild(note);
+      }
+
       async function search(query, limit) {
+        setStatus(STR.searching, "live");
+        var key = storedKey();
+        if (!key) {
+          try { await searchPreview(query, limit); } catch (err) { showUnreachable(); }
+          return;
+        }
         var params = new URLSearchParams();
         params.set("q", query);
         params.set("limit", String(limit || 25));
-        // NOTE: /v1/gov/search reads q/jurisdiction/limit only; the category
-        // filter is applied client-side to the rendered module label, never sent.
         var jurEl = document.getElementById("jurisdiction");
         if (jurEl && jurEl.value) params.set("jurisdiction", jurEl.value);
-
-        setStatus(STR.searching, "live");
         try {
-          var resp = await fetch(apiBase + "/gov/search?" + params.toString());
+          var resp = await fetch(apiBase + "/gov/search?" + params.toString(), {
+            headers: { "x-api-key": key },
+          });
+          // 401 (bad key) and 402 (Free tier) are plan answers, not outages.
+          if (resp.status === 401 || resp.status === 402) {
+            await searchPreview(query, limit);
+            return;
+          }
+          if (!resp.ok) throw new Error("search " + resp.status);
           var body = await resp.json();
           var data = body.data || body;
           if (data.provenance && data.provenance.status === "live") {
@@ -294,12 +359,7 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
           }
           renderResults(data.results || [], query);
         } catch (err) {
-          tbody.innerHTML =
-            '<tr><td colspan="5" class="px-4 py-10 text-center text-sm text-muted-foreground">' +
-            STR.unreachableBody +
-            "</td></tr>";
-          setCounts(0, 0);
-          setStatus(STR.unreachable, "warn");
+          showUnreachable();
         }
       }
 
