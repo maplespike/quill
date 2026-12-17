@@ -17,7 +17,7 @@ const i18n = createI18n(lang);
 const t = (en: string, fr: string) => pick(lang, en, fr);
 ---
 
-<BaseLayout title={i18n.t('workspace.title')} description={i18n.t('workspace.description')} lang={lang}>
+<BaseLayout title={i18n.t('workspace.title')} description={t("Your Quill workspace: API keys, usage, plan, and MCP server details for Canadian public-sector data with provenance.", "Votre espace de travail Quill : clés API, utilisation, forfait et détails du serveur MCP pour les données du secteur public canadien avec provenance.")} lang={lang}>
   <!-- Welcome Banner (first-time OAuth users only, shown once) -->
 <div id="welcome-banner"
      class="hidden border-b border-primary/30 bg-primary/5"
@@ -591,7 +591,7 @@ $ curl -H "x-api-key: $MAPLESPIKE_KEY" \
           const first = steps[0] as HTMLElement;
           first.setAttribute("data-done", "true");
           const icon = first.querySelector(".check-icon");
-          if (icon) icon.textContent = "✓";
+          if (icon) icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
           first.style.opacity = "1";
           const border = first.querySelector(".border-l-primary");
           if (border)
