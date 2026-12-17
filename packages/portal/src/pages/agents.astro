@@ -8,10 +8,9 @@ import { pick, pickBi, type Bi } from "@/utils/bilingual";
 import McpSetupWizard from "@/components/McpSetupWizard.astro";
 import statsData from "@/data/stats.json";
 
-const platforms: { name: string; icon: string; description: Bi; setup: string }[] = [
+const platforms: { name: string; description: Bi; setup: string }[] = [
   {
     name: "Claude Desktop",
-    icon: "🤖",
     description: {
       en: "Anthropic's desktop app. Open Settings → Developer → Edit Config, paste the MCP snippet below.",
       fr: "L'application de bureau d'Anthropic. Ouvrez Paramètres → Développeur → Modifier la config, collez l'extrait MCP ci-dessous.",
@@ -20,7 +19,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "ChatGPT",
-    icon: "🧠",
     description: {
       en: "OpenAI's ChatGPT with MCP support. Add the server in Settings → MCP Servers.",
       fr: "ChatGPT d'OpenAI avec support MCP. Ajoutez le serveur dans Paramètres → Serveurs MCP.",
@@ -29,7 +27,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "Cursor",
-    icon: "🖊️",
     description: {
       en: "AI code editor. Add to .cursor/mcp.json in your project root.",
       fr: "Éditeur de code IA. Ajoutez à .cursor/mcp.json à la racine de votre projet.",
@@ -38,7 +35,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "Windsurf",
-    icon: "🌊",
     description: {
       en: "AI-powered IDE. Configure MCP servers in Settings → AI → MCP.",
       fr: "EDI piloté par IA. Configurez les serveurs MCP dans Paramètres → IA → MCP.",
@@ -47,7 +43,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "Codebuff",
-    icon: "🦾",
     description: {
       en: "Terminal-based AI coding agent. Add to ~/.codebuff/mcp.json.",
       fr: "Agent de codage IA en ligne de commande. Ajoutez à ~/.codebuff/mcp.json.",
@@ -56,7 +51,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "OpenCode",
-    icon: "💻",
     description: {
       en: "Open-source AI coding agent. Configure in opencode.json in your project.",
       fr: "Agent de codage IA open source. Configurez dans opencode.json de votre projet.",
@@ -65,7 +59,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "Hermes",
-    icon: "🔮",
     description: {
       en: "Self-evolution AI agent framework. Add MCP server in agent config.",
       fr: "Cadre d'agent IA à auto-évolution. Ajoutez le serveur MCP dans la config de l'agent.",
@@ -74,7 +67,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "OpenClaw",
-    icon: "🦅",
     description: {
       en: "Multi-agent framework. Configure MCP in claw.yaml.",
       fr: "Cadre multi-agents. Configurez MCP dans claw.yaml.",
@@ -83,7 +75,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "Gemini",
-    icon: "💎",
     description: {
       en: "Google's Gemini. Use via MCP gateway or direct tool integration.",
       fr: "Gemini de Google. Utilisez via la passerelle MCP ou l'intégration directe d'outils.",
@@ -92,7 +83,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "Grok",
-    icon: "⚡",
     description: {
       en: "xAI's Grok. Connect via MCP for real-time Canadian data context.",
       fr: "Grok de xAI. Connectez-vous via MCP pour un contexte de données canadiennes en temps réel.",
@@ -101,7 +91,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "LM Studio",
-    icon: "🖥️",
     description: {
       en: "Local LLM runner. Run @maplespike/mcp alongside your local models.",
       fr: "Exécuteur de LLM local. Faites tourner @maplespike/mcp avec vos modèles locaux.",
@@ -110,7 +99,6 @@ const platforms: { name: string; icon: string; description: Bi; setup: string }[
   },
   {
     name: "Anything with MCP",
-    icon: "🔌",
     description: {
       en: "Any tool that speaks the Model Context Protocol can use MapleSpike. Same config, same tools.",
       fr: "Tout outil qui parle le protocole de contexte de modèle peut utiliser MapleSpike. Même config, mêmes outils.",
@@ -148,6 +136,15 @@ const tb = (bi: Bi) => pickBi(lang, bi);
           )}
         </p>
       </div>
+    </div>
+  </section>
+
+  <section class="py-10 border-b border-border/60">
+    <div class="container mx-auto px-4 max-w-4xl">
+      <figure>
+        <img src={lang === 'fr' ? "/assets/quill-agents-diagram-fr.svg" : "/assets/quill-agents-diagram-en.svg"} alt={t("One MCP or REST config reaches 186 tools across 207 modules and 13 jurisdictions, dated 2026-12-17.", "Une configuration MCP ou REST donne accès à 186 outils répartis sur 207 modules et 13 administrations, daté du 2026-12-17.")} width="1200" height="420" loading="lazy" class="w-full h-auto border border-border" />
+        <figcaption class="mt-2 text-xs text-muted-foreground">{t("Sample workflow. Counts dated 2026-12-17.", "Flux d'exemple. Comptes datés du 2026-12-17.")}</figcaption>
+      </figure>
     </div>
   </section>
 
@@ -194,11 +191,11 @@ const tb = (bi: Bi) => pickBi(lang, bi);
       <h2 class="text-2xl font-bold tracking-tight mb-2 text-center">{i18n.t('agents.title')}</h2>
       <p class="text-muted-foreground mb-10 text-center">{t("One config for every platform", "Une config pour chaque plateforme")}</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-w-6xl mx-auto">
-        {platforms.map((p) => (
+        {platforms.map((p, index) => (
           <Card className="card-hover flex flex-col border-border/60">
             <CardHeader className="p-4 pb-2">
               <div class="flex items-center gap-2">
-                <span class="text-xl" aria-hidden="true">{p.icon}</span>
+                <span class="font-mono text-xs text-muted-foreground" aria-hidden="true">[{String(index + 1).padStart(2, "0")}]</span>
                 <CardTitle className="text-base">{p.name}</CardTitle>
               </div>
               <CardDescription className="text-xs mt-2 leading-relaxed">{tb(p.description)}</CardDescription>
@@ -221,8 +218,8 @@ const tb = (bi: Bi) => pickBi(lang, bi);
       </h2>
       <p class="text-muted-foreground mb-8 max-w-xl mx-auto">
         {t(
-          `The free tier includes access to ${statsData.tools} MCP tools. No credit card required. Connect to Quill's public-sector search tools in under 60 seconds; source coverage and terms vary.`,
-          `Le forfait gratuit comprend l'accès à ${statsData.tools} outils MCP. Sans carte de crédit. Connectez-vous aux outils de recherche du secteur public de Quill en moins de 60 secondes; la couverture et les conditions varient selon la source.`,
+          `Free is discovery and metadata only: catalog, citations, compliance, and public releases, with no credit card required. Full data queries and the full MCP tool set need Pro. Pro unlocks all ${statsData.tools} MCP tools. Source coverage and terms vary.`,
+          `Le forfait gratuit couvre la découverte et les métadonnées seulement : catalogue, citations, conformité et publications publiques, sans carte de crédit. Les requêtes complètes et l'ensemble complet des outils MCP exigent Pro. Pro débloque les ${statsData.tools} outils MCP. La couverture et les conditions varient selon la source.`,
           
         )}
       </p>

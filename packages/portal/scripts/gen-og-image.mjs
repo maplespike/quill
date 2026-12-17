@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Reproducible social cards for Quill's editorial identity. Run from any cwd.
+import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
@@ -27,6 +28,8 @@ for (const [name, line1, line2, label] of variants) {
     <text x="100" y="577" font-family="monospace" font-size="17" fill="#534f46">quill.maplespike.ca</text>
     <text x="1130" y="577" text-anchor="end" font-family="sans-serif" font-size="26" fill="#161614">↗</text>
   </svg>`;
+  const svgDestination = fileURLToPath(new URL(`../public/${name}.svg`, import.meta.url));
+  await writeFile(svgDestination, `${svg}\n`);
   const destination = fileURLToPath(new URL(`../public/${name}.png`, import.meta.url));
   const info = await sharp(Buffer.from(svg)).png().toFile(destination);
   console.log(`${name}.png: ${info.width}×${info.height}, ${info.size} bytes`);

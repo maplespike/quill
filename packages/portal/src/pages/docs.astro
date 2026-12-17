@@ -58,7 +58,7 @@ const apiEndpoints: { method: string; path: string; desc: Bi }[] = [
   { method: "GET", path: "/v1/usage", desc: { en: "Current billing period usage", fr: "Utilisation de la période de facturation actuelle" } },
   // Data
   { method: "GET", path: "/v1/gov/releases", desc: { en: "Latest government data releases", fr: "Dernières publications de données gouvernementales" } },
-  { method: "GET", path: "/v1/gov/search?query=", desc: { en: "Full-text search across all sources", fr: "Recherche plein texte dans toutes les sources" } },
+  { method: "GET", path: "/v1/gov/search?q=", desc: { en: "Full-text search across all sources", fr: "Recherche plein texte dans toutes les sources" } },
   { method: "GET", path: "/v1/citation/:hash", desc: { en: "Retrieve citation by SHA-256 hash", fr: "Récupérer une citation par hachage SHA-256" } },
   { method: "GET", path: "/v1/signals", desc: { en: "Cross-reference signals (requires engine)", fr: "Signaux de recoupement (nécessite le moteur)" } },
   // AI (edge worker)
@@ -138,8 +138,23 @@ const errorCodes = [
 
     <!-- Main content -->
     <div class="docs-content">
+      <details class="mb-8 rounded-lg border lg:hidden">
+        <summary class="cursor-pointer px-4 py-3 text-sm font-medium">{t("Contents", "Sommaire")}</summary>
+        <nav class="space-y-1 px-2 pb-3" aria-label={t('On this page', 'Sur cette page')}>
+          {sections.map((s) => (
+            <a href={`#${s.id}`} class="flex items-center gap-2 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
+              <span class="text-xs font-mono text-primary/60">{s.num}</span>
+              <span>{tb(s.label)}</span>
+            </a>
+          ))}
+        </nav>
+      </details>
       <McpSetupWizard lang={lang} />
       <!-- ═══ 00: QUICKSTART ═══ -->
+      <figure class="mb-10">
+        <img src={lang === 'fr' ? "/assets/quill-provenance-envelope-fr.svg" : "/assets/quill-provenance-envelope-en.svg"} alt={t("Provenance envelope: publisher, record, source_url, retrieved_at, data_hash, licence_basis, delivered by MCP or REST.", "Enveloppe de provenance : publisher, record, source_url, retrieved_at, data_hash, licence_basis, livrée par MCP ou REST.")} width="1200" height="420" loading="lazy" class="w-full h-auto border border-border" />
+        <figcaption class="mt-2 text-xs text-muted-foreground">{t("Diagram, not a dataset. A hash proves the bytes did not change, not that the source was right.", "Diagramme, pas un jeu de données. Un hachage prouve que les octets n'ont pas changé, pas que la source avait raison.")}</figcaption>
+      </figure>
       <section id="quickstart" class="mb-16 scroll-mt-24">
         <div class="flex items-center gap-3 text-sm font-mono text-muted-foreground mb-2">
           <span class="text-primary">[</span>
@@ -162,9 +177,9 @@ const errorCodes = [
             <span class="text-muted-foreground">// {t("30-second quickstart", "Démarrage rapide en 30 secondes")}</span><br /><br />
             <span class="text-muted-foreground">$</span> curl -s https://api.maplespike.ca/v1/gov/search \<br />
             &nbsp;&nbsp;-H <span class="text-[#D4A017]">&quot;X-API-Key: ms_live_...&quot;</span> \<br />
-            &nbsp;&nbsp;-G -d <span class="text-[#D4A017]">&quot;query=housing&quot;</span> \<br />
+            &nbsp;&nbsp;-G -d <span class="text-[#D4A017]">&quot;q=housing&quot;</span> \<br />
             &nbsp;&nbsp;-d <span class="text-[#D4A017]">&quot;jurisdiction=federal&quot;</span> \<br />
-            &nbsp;&nbsp;-d <span class="text-[#D4A017]">&quot;_limit=2&quot;</span> | jq .<br /><br />
+            &nbsp;&nbsp;-d <span class="text-[#D4A017]">&quot;limit=2&quot;</span> | jq .<br /><br />
             &#123;<br />
             &nbsp;&nbsp;<span class="text-[#D4A017]">&quot;success&quot;</span>: true,<br />
             &nbsp;&nbsp;<span class="text-[#D4A017]">&quot;data&quot;</span>: &#123; <span class="text-[#D4A017]">&quot;releases&quot;</span>: [...] &#125;,<br />
@@ -185,8 +200,8 @@ const errorCodes = [
               "Get one free at",
               "Obtenez-en une gratuitement à l'",
             )} <a href="/signup" class="text-[#0891B2] hover:underline">{t("signup", "inscription")}</a> {t(
-              "— 1,000 calls/month included. Or pass",
-              "— 1 000 appels/mois inclus. Ou passez",
+              "Free is discovery and metadata only: catalog, citations, compliance, and public releases, with no credit card required. Full data queries and the full MCP tool set need Pro. The free key allows 1,000 calls/month. Or pass",
+              "Le forfait gratuit couvre la découverte et les métadonnées seulement : catalogue, citations, conformité et publications publiques, sans carte de crédit. Les requêtes complètes et l'ensemble complet des outils MCP exigent Pro. La clé gratuite permet 1 000 appels/mois. Ou passez",
             )} <code class="px-1 py-0.5 bg-muted rounded text-xs font-mono">_mock=true</code> {t("for sample data with no upstream hit.", "pour des données d'exemple sans appel en amont.")}</span>
           </CardContent>
         </Card>
@@ -333,7 +348,7 @@ const errorCodes = [
                       }`}>{ep.method}</span>
                     </td>
                     <td class="p-3 font-mono text-xs">{ep.path}</td>
-                    <td class="p-3 text-muted-foreground">{ep.desc}</td>
+                    <td class="p-3 text-muted-foreground">{tb(ep.desc)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -742,7 +757,7 @@ const errorCodes = [
         <div class="flex flex-col sm:flex-row gap-3 mb-4">
           <div class="relative flex-1">
             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <Input id="mcp-search" placeholder={t(`Filter ${statsData.tools} tools by name or description...`, `Filtrer ${statsData.tools} outils par nom ou description…`)} className="pl-9 text-sm" />
+            <Input id="mcp-search" placeholder={t(`Filter ${mcpTools.length} tools by name or description...`, `Filtrer ${mcpTools.length} outils par nom ou description…`)} className="pl-9 text-sm" />
           </div>
           <select id="mcp-category" class="text-sm border rounded-md px-3 py-2 bg-background">
             <option value="">{t("All categories", "Toutes les catégories")}</option>
@@ -763,7 +778,7 @@ const errorCodes = [
               </thead>
               <tbody id="mcp-tbody">
                 {mcpTools.map((tool) => (
-                  <tr class="border-b last:border-0 hover:bg-muted/50 mcp-row" data-cat={tool.cat} data-cat-fr={catFr[tool.cat] || tool.cat} data-name={tool.name} data-desc={tb(tool.desc)}>
+                  <tr class="border-b last:border-0 hover:bg-muted/50 mcp-row" data-cat={tool.cat} data-cat-label={catLabel(tool.cat)} data-name={tool.name} data-desc={tb(tool.desc)}>
                     <td class="p-3">
                       <span class="text-xs font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded">{catLabel(tool.cat)}</span>
                     </td>
@@ -797,13 +812,13 @@ const errorCodes = [
           const filteredLabel = document.getElementById('mcp-filtered-label');
           if (!search || !category || !tbody) return;
 
-          // Populate category dropdown from data-cat attributes (label from data-cat-fr for the current locale)
+          // Populate category dropdown from data-cat attributes (label rendered in the page language)
           const cats = [...new Set([...tbody.querySelectorAll('.mcp-row')].map(r => r.dataset.cat))].sort();
           cats.forEach(c => {
             const opt = document.createElement('option');
             opt.value = c;
             const row = tbody.querySelector('.mcp-row[data-cat="' + c + '"]');
-            opt.textContent = (row && row.dataset.catFr) || c;
+            opt.textContent = (row && row.dataset.catLabel) || c;
             category.appendChild(opt);
           });
 
@@ -979,7 +994,7 @@ const errorCodes = [
         <h2 class="text-2xl font-bold mb-6">{t("Common questions", "Questions fréquentes")}</h2>
 
         {[
-          { q: { en: "Do I need a credit card to start?", fr: "Dois-je fournir une carte de crédit pour commencer ?" }, a: { en: "No. The free plan includes 1,000 calls/month and SDK access. Available sources and response provenance fields vary by endpoint.", fr: "Non. Le forfait gratuit comprend 1 000 appels/mois et l'accès aux SDK. Les sources disponibles et les champs de provenance varient selon le point de terminaison." } },
+          { q: { en: "Do I need a credit card to start?", fr: "Dois-je fournir une carte de crédit pour commencer ?" }, a: { en: "No. The free plan includes 1,000 discovery and metadata calls/month. SDK access is on Pro. Available sources and response provenance fields vary by endpoint.", fr: "Non. Le forfait gratuit comprend 1 000 appels de découverte et de métadonnées par mois. L'accès aux SDK est offert avec Pro. Les sources disponibles et les champs de provenance varient selon le point de terminaison." } },
           { q: { en: "What makes the citations verifiable?", fr: "Qu'est-ce qui rend les citations vérifiables ?" }, a: { en: "Available citation fields vary by endpoint and source. When a source URL and content hash are provided, compare the corresponding content to check integrity; that does not establish source authenticity or reuse rights.", fr: "Les champs de citation disponibles varient selon le point de terminaison et la source. Lorsqu'une URL source et un hachage de contenu sont fournis, comparez le contenu correspondant pour contrôler son intégrité; cela n'établit ni l'authenticité de la source ni les droits de réutilisation." } },
           { q: { en: "Which AI frameworks are supported?", fr: "Quels cadres IA sont pris en charge ?" }, a: { en: "MCP (Claude, Cursor, Windsurf, ChatGPT), Anthropic tool_use, OpenAI function calling. TypeScript and Python SDKs.", fr: "MCP (Claude, Cursor, Windsurf, ChatGPT), Anthropic tool_use, OpenAI function calling. SDK TypeScript et Python." } },
           { q: { en: "How fresh is the data?", fr: "Quelle est la fraîcheur des données ?" }, a: { en: "Update cadence depends on the source. Where reported, freshness metadata can help you assess when data was retrieved; check the original publisher for current information.", fr: "La fréquence des mises à jour dépend de la source. Lorsqu'elles sont indiquées, les métadonnées de fraîcheur peuvent aider à évaluer la date de récupération; consultez l'éditeur d'origine pour obtenir les informations à jour." } },

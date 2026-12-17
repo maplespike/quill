@@ -24,7 +24,8 @@ const exampleResponse = JSON.stringify({ data: { sha256: 'sha256:9f86d081884c7d6
     <div class="hero-copy">
       <p class="eyebrow"><span class="editorial-dot" aria-hidden="true"></span>{t('CANADIAN PUBLIC DATA. CONNECTED.', 'LES DONNÉES PUBLIQUES CANADIENNES. RELIÉES.')}</p>
       <h1 id="hero-title">{t('The public record.', 'Les dossiers publics.')}<br /><em>{t('An open possibility.', 'Un monde de possibles.')}</em></h1>
-      <p class="hero-description">{t('Find the source. Follow the story. Build something that matters. Quill connects Canada’s public-sector data to you and your AI tools.', 'Trouvez la source. Suivez l’histoire. Créez quelque chose d’utile. Quill relie les données du secteur public canadien à vous et à vos outils IA.')}</p>
+      <p class="hero-description">{t(`Canadian government data for you and your AI: ${stats.modules} modules and ${stats.tools} MCP tools, with sources you can check. Free is discovery and metadata only: catalog, citations, compliance, and public releases, with no credit card required. Full data queries and the full MCP tool set need Pro.`, `Les données du gouvernement canadien pour vous et votre IA : ${stats.modules} modules et ${stats.tools} outils MCP, avec des sources vérifiables. Le forfait gratuit couvre la découverte et les métadonnées seulement : catalogue, citations, conformité et publications publiques, sans carte de crédit. Les requêtes complètes et l'ensemble complet des outils MCP exigent Pro.`)}</p>
+      <div class="hero-links"><a class="quill-button light-button" href={url('/signup')}>{t('Get a free API key, no card', 'Obtenir une clé gratuite, sans carte')} <span aria-hidden="true">↗</span></a><a class="text-link" href={url('/pricing')}>{t('See pricing (CAD)', 'Voir les tarifs ($ CA)')}</a></div>
       <form class="hero-search relative" action={url('/explorer')} method="GET" role="search">
         <label class="sr-only" for="landing-query">{t('Search public data', 'Rechercher des données publiques')}</label>
         <span aria-hidden="true" class="search-symbol">⌕</span>
@@ -37,9 +38,9 @@ const exampleResponse = JSON.stringify({ data: { sha256: 'sha256:9f86d081884c7d6
     </div>
     <figure class="hero-art">
       <div class="art-kicker"><span>QUILL / {t('FIELD NOTES', 'NOTES DE TERRAIN')}</span><span aria-hidden="true">↗</span></div>
-      <img src="/assets/public-record.webp" width="960" height="960" alt="" fetchpriority="high" />
-      <figcaption><span>{t('A new perspective on the public record.', 'Un autre regard sur les dossiers publics.')}</span><span class="art-edition">№ 001</span></figcaption>
-      <span class="art-disclosure">{t('AI-generated illustration · not a map or dataset', 'Illustration générée par IA · ni carte ni jeu de données')}</span>
+      <img src={lang === 'fr' ? '/assets/quill-provenance-chain-fr.svg' : '/assets/quill-provenance-chain-en.svg'} width="1200" height="630" alt={t('Provenance chain from publisher record to source URL, retrieval time, data hash, licence basis, and MCP or REST delivery.', 'Chaîne de provenance de l’enregistrement de l’éditeur à l’URL source, l’heure de récupération, le hachage des données, le fondement de licence et la livraison MCP ou REST.')} fetchpriority="high" />
+      <figcaption><span>{t('Every record carries its chain.', 'Chaque enregistrement porte sa chaîne.')}</span><span class="art-edition">№ 002</span></figcaption>
+      <span class="art-disclosure">{t('Diagram · not a map or dataset', 'Diagramme · ni carte ni jeu de données')}</span>
     </figure>
   </section>
 
@@ -64,7 +65,7 @@ const exampleResponse = JSON.stringify({ data: { sha256: 'sha256:9f86d081884c7d6
       </li>
     </ol>
     <div class="mt-6 rounded-xl border border-border/60 bg-card/40 p-5">
-      <p class="eyebrow mb-2">{t('LIVE EXAMPLE RESPONSE', 'EXEMPLE DE RÉPONSE EN DIRECT')}</p>
+      <p class="eyebrow mb-2">{t('SAMPLE WORKFLOW: SYNTHETIC EXAMPLE RESPONSE, NOT LIVE DATA', 'EXEMPLE SYNTHÉTIQUE : RÉPONSE ILLUSTRATIVE, PAS DES DONNÉES EN DIRECT')}</p>
       <pre class="overflow-x-auto rounded-md bg-muted p-3 text-xs"><code>{exampleResponse}</code></pre>
     </div>
   </section>

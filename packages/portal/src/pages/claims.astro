@@ -48,7 +48,7 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
       <div id="claims-error" class="hidden rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-sm text-red-500"></div>
 
       <div id="claims-empty" class="hidden rounded-xl border border-border/60 bg-card/40 p-8 text-center">
-        <div class="text-2xl mb-2">🗂️</div>
+        <div class="mb-2 font-mono text-xs text-muted-foreground" aria-hidden="true">[00]</div>
         <p class="text-sm text-muted-foreground">{i18n.t('claims.empty')}</p>
       </div>
 
@@ -56,7 +56,7 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
 
       <Card className="mt-12">
         <CardHeader>
-          <CardTitle className="text-base">📚 {i18n.t('claims.how.title')}</CardTitle>
+          <CardTitle className="text-base"><span class="font-mono text-xs text-muted-foreground" aria-hidden="true">[01]</span> {i18n.t('claims.how.title')}</CardTitle>
           <CardDescription>
             {t(
               "The verifier includes provenance_evidence: the record-hash scope, HTTP response artifacts captured by the shared ingestion client, declared transformation steps, and publisher-terms metadata when observed. Null, empty, or not-recorded states mean evidence was not captured; they are not rights conclusions. See the source publisher for its terms.",

@@ -7,10 +7,10 @@ const t = (en: string, fr: string) => lang === "fr" ? fr : en;
   <div class="dev-banner-inner">
     <span class="dev-banner-badge">{t("BETA", "BÊTA")}</span>
     <span class="dev-banner-text">
-      {t(
-        "Quill is in active development. Data coverage, endpoints, and schemas may change. Help us test — ",
-        "Quill est en développement actif. La couverture, les points de terminaison et les schémas peuvent changer. Aidez-nous à tester — "
-      )}
+      <span class="dev-banner-long">{t(
+        "Quill is in active development. Data coverage, endpoints, and schemas may change. Help us test: ",
+        "Quill est en développement actif. La couverture, les points de terminaison et les schémas peuvent changer. Aidez-nous à tester : "
+      )}</span><span class="dev-banner-short">{t("Coverage may change. ", "La couverture peut changer. ")}</span>
       <a href="https://github.com/maplespike/quill/issues" class="dev-banner-link" target="_blank" rel="noopener noreferrer">
         {t("report issues on GitHub", "signaler des problèmes sur GitHub")}
       </a>
@@ -86,6 +86,12 @@ const t = (en: string, fr: string) => lang === "fr" ? fr : en;
     padding: 0 0.25rem;
   }
   .dev-banner-dismiss:hover { color: #fff; }
+  .dev-banner-short { display: none; }
+  @media (max-width: 640px) {
+    .dev-banner { padding: 0.375rem 0.75rem; font-size: 0.75rem; }
+    .dev-banner-long { display: none; }
+    .dev-banner-short { display: inline; }
+  }
   @media (prefers-color-scheme: dark) {
     .dev-banner { background: linear-gradient(90deg, #0a0a0f, #1a1025); }
   }
