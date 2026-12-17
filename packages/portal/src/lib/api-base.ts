@@ -14,8 +14,15 @@ export function deriveApiBase(opts: {
   protocol?: string | undefined;
   hostname?: string | undefined;
 }): string {
-  if (opts.apiBase) return opts.apiBase.replace(/\/$/, "");
   const host = opts.hostname ?? (typeof window !== "undefined" ? window.location.hostname : "");
+  if (opts.apiBase) {
+    const base = opts.apiBase.replace(/\/$/, "");
+    // A relative base such as '/api' only works behind the local dev proxy.
+    // On a real host it 404s (static portal, no proxy), so ignore a stale
+    // relative config and derive the api subdomain instead.
+    const isLocal = host === "localhost" || host === "127.0.0.1" || host === "::1";
+    if (!base.startsWith("/") || isLocal || !host) return base;
+  }
   if (!host) return "https://api.maplespike.ca";
   const protocol = opts.protocol ?? (typeof window !== "undefined" ? window.location.protocol : "https:");
   const parts = host.split(".");

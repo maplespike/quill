@@ -76,9 +76,9 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
           <CardContent>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between"><span class="text-muted-foreground">{t("Endpoint", "Point de terminaison")}</span><code class="text-xs font-mono">GET /v1/health</code></div>
-              <div class="flex justify-between"><span class="text-muted-foreground">{t("Latency", "Latence")}</span><span class="service-latency font-mono text-xs">—</span></div>
-              <div class="flex justify-between"><span class="text-muted-foreground">{t("Version", "Version")}</span><span class="service-version font-mono text-xs">—</span></div>
-              <div class="flex justify-between"><span class="text-muted-foreground">{t("Dependencies", "Dépendances")}</span><span class="service-deps text-xs">—</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{t("Latency", "Latence")}</span><span class="service-latency font-mono text-xs">-</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{t("Version", "Version")}</span><span class="service-version font-mono text-xs">-</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{t("Dependencies", "Dépendances")}</span><span class="service-deps text-xs">-</span></div>
             </div>
           </CardContent>
         </Card>
@@ -102,9 +102,9 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
           <CardContent>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between"><span class="text-muted-foreground">{t("Endpoint", "Point de terminaison")}</span><code class="text-xs font-mono">GET /v1/health</code></div>
-              <div class="flex justify-between"><span class="text-muted-foreground">{t("Latency", "Latence")}</span><span class="service-latency font-mono text-xs">—</span></div>
-              <div class="flex justify-between"><span class="text-muted-foreground">{t("Model", "Modèle")}</span><span class="service-version font-mono text-xs">—</span></div>
-              <div class="flex justify-between"><span class="text-muted-foreground">{t("Neuron budget", "Budget de neurones")}</span><span class="service-deps text-xs">—</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{t("Latency", "Latence")}</span><span class="service-latency font-mono text-xs">-</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{t("Model", "Modèle")}</span><span class="service-version font-mono text-xs">-</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{t("Neuron budget", "Budget de neurones")}</span><span class="service-deps text-xs">-</span></div>
             </div>
           </CardContent>
         </Card>
@@ -127,8 +127,8 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
           </CardHeader>
           <CardContent>
             <div class="space-y-2 text-sm">
-              <div class="flex justify-between"><span class="text-muted-foreground">{t("Endpoint", "Point de terminaison")}</span><code class="text-xs font-mono">{t("TCP reachability", "Joignabilité TCP")}</code></div>
-              <div class="flex justify-between"><span class="text-muted-foreground">{t("Latency", "Latence")}</span><span class="service-latency font-mono text-xs">—</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{t("Endpoint", "Point de terminaison")}</span><code class="text-xs font-mono">GET /health</code></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{t("Latency", "Latence")}</span><span class="service-latency font-mono text-xs">-</span></div>
               <div class="flex justify-between"><span class="text-muted-foreground">{t("Tools", "Outils")}</span><span class="service-version font-mono text-xs">{statsData.tools}</span></div>
               <div class="flex justify-between"><span class="text-muted-foreground">{t("Protocol", "Protocole")}</span><span class="service-deps text-xs">SSE + stdio</span></div>
             </div>
@@ -145,7 +145,7 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
                 </div>
                 <div>
                   <CardTitle className="text-base">{t("Portal", "Portail")}</CardTitle>
-                  <CardDescription className="text-xs">maplespike.ca ({t("Cloudflare Pages", "Pages Cloudflare")})</CardDescription>
+                  <CardDescription className="text-xs">quill.maplespike.ca</CardDescription>
                 </div>
               </div>
               <Badge variant="outline" className="service-status text-xs">{t("Checking…", "Vérification…")}</Badge>
@@ -154,8 +154,8 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
           <CardContent>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between"><span class="text-muted-foreground">{t("Endpoint", "Point de terminaison")}</span><code class="text-xs font-mono">GET /</code></div>
-              <div class="flex justify-between"><span class="text-muted-foreground">{t("Latency", "Latence")}</span><span class="service-latency font-mono text-xs">—</span></div>
-              <div class="flex justify-between"><span class="text-muted-foreground">{t("Pages", "Pages")}</span><span class="service-version font-mono text-xs">22</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{t("Latency", "Latence")}</span><span class="service-latency font-mono text-xs">-</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{t("Pages", "Pages")}</span><span class="service-version font-mono text-xs">-</span></div>
               <div class="flex justify-between"><span class="text-muted-foreground">{t("Hosting", "Hébergement")}</span><span class="service-deps text-xs">CF Pages</span></div>
             </div>
           </CardContent>
@@ -190,12 +190,12 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
         <CardContent>
           <div id="incident-list" class="space-y-3">
             <div class="flex items-center gap-3 p-3 rounded-lg bg-muted/30">
-              <span class="h-2 w-2 rounded-full bg-green-500 shrink-0"></span>
+              <span id="incident-dot" class="h-2 w-2 rounded-full bg-muted-foreground shrink-0"></span>
               <div class="flex-1">
-                <div class="text-sm font-medium">{t("No recent incidents", "Aucun incident récent")}</div>
-                <div class="text-xs text-muted-foreground">{t("All systems operational", "Tous les systèmes sont opérationnels")}</div>
+                <div id="incident-title" class="text-sm font-medium">{t("Checking current status", "Vérification de l'état actuel")}</div>
+                <div id="incident-sub" class="text-xs text-muted-foreground">{t("No incident history is published yet. The live checks above are the current word.", "Aucun historique d'incidents n'est publié pour le moment. Les vérifications en direct ci-dessus font foi.")}</div>
               </div>
-              <span class="text-xs text-muted-foreground font-mono">—</span>
+              <span class="text-xs text-muted-foreground font-mono">-</span>
             </div>
           </div>
         </CardContent>
@@ -294,7 +294,7 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
             var data = body.data || body;
             setStatusBadge(card, "ok", S.operational);
             setLatency(card, elapsed);
-            setVersion(card, data.version || "—");
+            setVersion(card, data.version || "-");
             var deps = data.dependencies || [];
             var okCount = deps.filter(function (d) { return d.status === "ok"; }).length;
             setDeps(card, okCount + "/" + deps.length + S.healthy);
@@ -335,9 +335,11 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
             var data = body.data || body;
             setStatusBadge(card, "ok", S.operational);
             setLatency(card, elapsed);
-            setVersion(card, data.homelab_model || "llama-3.3-70b");
+            setVersion(card, data.homelab_model || (data.models && data.models[0]) || "-");
             var budget = data.neuron_budget || {};
-            setDeps(card, budget.used + "/" + budget.limit + S.neurons);
+            setDeps(card, budget.used != null && budget.limit != null
+              ? budget.used + "/" + budget.limit + S.neurons
+              : "-");
             return "ok";
           } else {
             setStatusBadge(card, "down", S.error + " " + resp.status);
@@ -355,13 +357,14 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
         var card = document.querySelector('[data-service="mcp"]');
         var start = performance.now();
         try {
-          await fetch(mcpBase + "/sse", {
-            method: "GET",
+          var resp = await fetch(mcpBase + "/health", {
             signal: AbortSignal.timeout(5000),
-            mode: "no-cors"
           });
           var elapsed = Math.round(performance.now() - start);
-          setStatusBadge(card, "ok", S.reachable);
+          if (!resp.ok) throw new Error("health " + resp.status);
+          var health = await resp.json().catch(function () { return {}; });
+          if (health.tools) setVersion(card, String(health.tools));
+          setStatusBadge(card, "ok", S.operational);
           setLatency(card, elapsed);
           return "ok";
         } catch (e) {
@@ -419,6 +422,15 @@ const t = (en: string, fr: string) => pick(lang, en, fr);
           overallBanner.className = "rounded-xl border p-6 transition-colors border-red-500/30 bg-red-500/5";
           overallText.textContent = S.allDown;
           overallSub.textContent = "0/" + totalCount + S.online;
+        }
+
+        var incidentDot = document.getElementById("incident-dot");
+        var incidentTitle = document.getElementById("incident-title");
+        if (incidentDot && incidentTitle) {
+          incidentDot.className = "h-2 w-2 rounded-full shrink-0 " + (
+            okCount === totalCount ? "bg-green-500" : okCount > 0 ? "bg-yellow-500" : "bg-red-500");
+          incidentTitle.textContent = okCount === totalCount ? S.allOps
+            : okCount > 0 ? S.partial : S.allDown;
         }
 
         if (lastCheckEl) {

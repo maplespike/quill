@@ -24,9 +24,9 @@ import type { Tier } from './types.js';
  */
 export const FEATURE_GATES = {
   // ── Data & Tools ──
-  /** All 198 data modules (free SaaS has public subset only; Pro+ get all) */
+  /** All data modules (Free is discovery/metadata only; Pro+ get full data) */
   fullDataModules:   ['pro', 'business', 'enterprise', 'internal'] as Tier[],
-  /** All 164 MCP tools */
+  /** All MCP tools (Free gets discovery tools only) */
   allMcpTools:       ['pro', 'business', 'enterprise', 'internal'] as Tier[],
 
   // ── AI ──
