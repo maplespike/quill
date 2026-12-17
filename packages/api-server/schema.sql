@@ -117,6 +117,8 @@ CREATE INDEX IF NOT EXISTS idx_annotations_created ON annotations(created_at DES
 INSERT OR IGNORE INTO tenants (id, name, tier, journalism_mode) VALUES
   ('ms-internal', 'MapleSpike', 'internal', 1);
 
--- Dev/test API key (SHA-256 of "maplespike-dev-key")
-INSERT OR IGNORE INTO api_keys (id, tenant_id, key_hash, name) VALUES
-  ('dev-key-1', 'ms-internal', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'dev');
+-- No hardcoded dev keys: demo keys are opt-in via ALLOW_DEMO_KEYS outside
+-- production (see src/auth.ts). Revoke the row older versions seeded
+-- unconditionally, so existing databases self-clean when this is applied.
+UPDATE api_keys SET is_active = 0
+  WHERE id = 'dev-key-1' AND tenant_id = 'ms-internal';

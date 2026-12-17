@@ -117,7 +117,7 @@ export class SqliteStorage implements QuillStorage {
     `);
   }
 
-  /*  Seed Data (internal tenant + dev key)                            */
+  /*  Seed Data (internal tenant only)                            */
 
   private seed(): void {
     // Internal tenant for MapleSpike
@@ -130,18 +130,12 @@ export class SqliteStorage implements QuillStorage {
         // Anonymous/unauth tenant for health checks
         insertTenant.run('anon', 'Anonymous', 'free', 0);
 
-    // Dev/test API key (SHA-256 of "maplespike-dev-key")
-    const insertKey = this.db.prepare(`
-      INSERT OR IGNORE INTO api_keys (id, tenant_id, key_hash, name)
-      VALUES (?, ?, ?, ?)
-    `);
-    // Pre-computed SHA-256 of "maplespike-dev-key"
-    insertKey.run(
-      'dev-key-1',
-      'ms-internal',
-      'c73d089e582ca8a90a5e3543a1c2fe6f89afc0f9c82319cea56a804048075799',
-      'dev',
-    );
+    // No hardcoded dev keys: demo keys are opt-in via ALLOW_DEMO_KEYS
+    // outside production (see auth.ts). Revoke the row older versions
+    // seeded unconditionally, so existing databases self-clean on init.
+    this.db.prepare(
+      'UPDATE api_keys SET is_active = 0 WHERE id = ? AND tenant_id = ?',
+    ).run('dev-key-1', 'ms-internal');
   }
 
   /*  QuillStorage Interface                                          */

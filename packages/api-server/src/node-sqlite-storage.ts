@@ -153,7 +153,12 @@ export class NodeSqliteStorage implements QuillStorage {
   }
 
   private seed(): void {
-    // No hardcoded dev keys — use ALLOW_DEMO_KEYS env + auth.ts for development
+    // No hardcoded dev keys: demo keys are opt-in via ALLOW_DEMO_KEYS
+    // outside production (see auth.ts). Revoke the row older backends
+    // seeded unconditionally, so existing databases self-clean on init.
+    this.db.prepare(
+      'UPDATE api_keys SET is_active = 0 WHERE id = ? AND tenant_id = ?',
+    ).run('dev-key-1', 'ms-internal');
   }
 
   /* ── QuillStorage interface ─────────────────────────────── */

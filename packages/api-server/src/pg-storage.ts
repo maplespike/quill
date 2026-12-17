@@ -176,12 +176,13 @@ export class PgStorage implements QuillStorage {
       ON CONFLICT (id) DO NOTHING
     `, ['anon', 'Anonymous', 'free', false]);
 
-    // Pre-computed SHA-256 of "maplespike-dev-key"
-    await this.pool.query(`
-      INSERT INTO api_keys (id, tenant_id, key_hash, name)
-      VALUES ($1, $2, $3, $4)
-      ON CONFLICT (id) DO NOTHING
-    `, ['dev-key-1', 'ms-internal', 'c73d089e582ca8a90a5e3543a1c2fe6f89afc0f9c82319cea56a804048075799', 'dev']);
+    // No hardcoded dev keys: demo keys are opt-in via ALLOW_DEMO_KEYS
+    // outside production (see auth.ts). Revoke the row older versions
+    // seeded unconditionally, so existing databases self-clean on init.
+    await this.pool.query(
+      'UPDATE api_keys SET is_active = FALSE WHERE id = $1 AND tenant_id = $2',
+      ['dev-key-1', 'ms-internal'],
+    );
   }
 
   /*  QuillStorage Interface                                      */
