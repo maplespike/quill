@@ -151,6 +151,10 @@ const errorCodes = [
       </details>
       <McpSetupWizard lang={lang} />
       <!-- ═══ 00: QUICKSTART ═══ -->
+      <figure class="mb-10">
+        <img src={lang === 'fr' ? "/assets/quill-provenance-envelope-fr.svg" : "/assets/quill-provenance-envelope-en.svg"} alt={t("Provenance envelope: publisher, record, source_url, retrieved_at, data_hash, licence_basis, delivered by MCP or REST.", "Enveloppe de provenance : publisher, record, source_url, retrieved_at, data_hash, licence_basis, livrée par MCP ou REST.")} width="1200" height="420" loading="lazy" class="w-full h-auto border border-border" />
+        <figcaption class="mt-2 text-xs text-muted-foreground">{t("Diagram, not a dataset. A hash proves the bytes did not change, not that the source was right.", "Diagramme, pas un jeu de données. Un hachage prouve que les octets n'ont pas changé, pas que la source avait raison.")}</figcaption>
+      </figure>
       <section id="quickstart" class="mb-16 scroll-mt-24">
         <div class="flex items-center gap-3 text-sm font-mono text-muted-foreground mb-2">
           <span class="text-primary">[</span>
