@@ -17,10 +17,12 @@ overrides:
   astro@<=7.4.4: '>=7.4.5'
   astro@>=5.14.3 <=7.4.6: '>=7.4.7'
   bigint-buffer: "npm:@trufflesuite/bigint-buffer@1.1.10"
+  cross-spawn: ">=7.1.0 <8"
   deepmerge-ts: "^8.0.0"
   devalue: "^5.9.2"
   esbuild: "^0.28.1"
   fast-copy: "^4.1.0"
+  vite: ">=8.3.7 <8.4.0"
   fast-uri: "^4.2.3"
   fast-xml-parser: "^5.10.1"
   fast-xml-parser@<=5.11.2: '>=5.12.0'
