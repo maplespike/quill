@@ -23,8 +23,13 @@ window.MAPLESPIKE = window.MAPLESPIKE || {};
     baseDomain = host;
   }
 
-  // Default: same-origin /api proxy (avoids cross-subdomain CORS blocks)
-  var defaultApiBase = '/api';
+  // The public portal is static hosting with no same-origin /api proxy, so
+  // a relative '/api' base 404s in production (explorer, signup, status all
+  // read as "unreachable"). Point at the api subdomain, which serves CORS
+  // for the portal origin. Keep '/api' only for local dev, where server.py
+  // provides the proxy.
+  var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  var defaultApiBase = isLocal ? '/api' : proto + '//api.' + baseDomain;
 
   // ── API ─────────────────────────────────────────────────────────
   MAPLESPIKE.apiBase = MAPLESPIKE.apiBase || defaultApiBase;
