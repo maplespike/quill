@@ -38,9 +38,9 @@ const exampleResponse = JSON.stringify({ data: { sha256: 'sha256:9f86d081884c7d6
     </div>
     <figure class="hero-art">
       <div class="art-kicker"><span>QUILL / {t('FIELD NOTES', 'NOTES DE TERRAIN')}</span><span aria-hidden="true">↗</span></div>
-      <img src="/assets/public-record.webp" width="960" height="960" alt="" fetchpriority="high" />
-      <figcaption><span>{t('A new perspective on the public record.', 'Un autre regard sur les dossiers publics.')}</span><span class="art-edition">№ 001</span></figcaption>
-      <span class="art-disclosure">{t('AI-generated illustration · not a map or dataset', 'Illustration générée par IA · ni carte ni jeu de données')}</span>
+      <img src={lang === 'fr' ? '/assets/quill-provenance-chain-fr.svg' : '/assets/quill-provenance-chain-en.svg'} width="1200" height="630" alt={t('Provenance chain from publisher record to source URL, retrieval time, data hash, licence basis, and MCP or REST delivery.', 'Chaîne de provenance de l’enregistrement de l’éditeur à l’URL source, l’heure de récupération, le hachage des données, le fondement de licence et la livraison MCP ou REST.')} fetchpriority="high" />
+      <figcaption><span>{t('Every record carries its chain.', 'Chaque enregistrement porte sa chaîne.')}</span><span class="art-edition">№ 002</span></figcaption>
+      <span class="art-disclosure">{t('Diagram · not a map or dataset', 'Diagramme · ni carte ni jeu de données')}</span>
     </figure>
   </section>
 
