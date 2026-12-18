@@ -181,12 +181,30 @@ export async function validatePayment(
     };
   }
 
+  // The amount verified on chain is the tool price, never the amount the
+  // caller claims to have paid. A claim below the price is refused before
+  // any RPC call.
+  if (!Number.isFinite(proof.amount) || proof.amount < price.priceUsd) {
+    return {
+      allowed: false,
+      price: price.priceUsd,
+      tier: price.tier,
+      error:
+        `Verification failed (amount_too_low): claimed amount ${proof.amount} USDC ` +
+        `is below the ${price.tier} tier price of ${price.priceUsd} USDC.`,
+    };
+  }
+
+  const rpcTimeoutMs =
+    parseInt(process.env.X402_RPC_TIMEOUT_MS ?? '', 10) || 5_000;
+
   // RPC verify.
   try {
     await verifyPaymentTx(proof.signature, {
-      amountUsd: proof.amount,
+      amountUsd: price.priceUsd,
       recipient,
       rpcUrl,
+      signal: AbortSignal.timeout(rpcTimeoutMs),
       commitment:
         (process.env.X402_CONFIRMATION_LEVEL as 'confirmed' | 'finalized') ||
         X402_DEFAULT_COMMITMENT,

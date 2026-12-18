@@ -101,3 +101,27 @@ test('x402-middleware: enabled + replayed signature → blocked', async () => {
     assert.match(r.error ?? '', /Replay blocked/);
   });
 });
+
+test('x402-middleware: claimed amount below tool price is refused before RPC', async () => {
+  await withEnv({ X402_ENABLED: 'true', X402_RECIPIENT: '9'.repeat(44), SOLANA_RPC_URL: 'https://mock.rpc' }, async () => {
+    const r = await validatePayment('query-gov-data', {
+      signature: 'D'.repeat(88),
+      amount: 0.000001,
+      timestamp: Math.floor(Date.now() / 1000),
+    }, mkId());
+    assert.equal(r.allowed, false);
+    assert.match(r.error ?? '', /amount_too_low/);
+  });
+});
+
+test('x402-middleware: claimed amount of zero is refused before RPC', async () => {
+  await withEnv({ X402_ENABLED: 'true', X402_RECIPIENT: '9'.repeat(44), SOLANA_RPC_URL: 'https://mock.rpc' }, async () => {
+    const r = await validatePayment('query-gov-data', {
+      signature: 'E'.repeat(88),
+      amount: 0,
+      timestamp: Math.floor(Date.now() / 1000),
+    }, mkId());
+    assert.equal(r.allowed, false);
+    assert.match(r.error ?? '', /amount_too_low/);
+  });
+});
