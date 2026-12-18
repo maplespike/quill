@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use Quill in research or reporting, please cite it using the metadata in this file. / Si vous utilisez Quill dans une recherche ou un reportage, veuillez le citer avec ces métadonnées."
+title: "Quill by MapleSpike"
+authors:
+  - family-names: "Kroeker"
+    given-names: "Jeremy"
+repository-code: "https://github.com/maplespike/quill"
+url: "https://quill.maplespike.ca"
