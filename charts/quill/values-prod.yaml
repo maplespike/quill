@@ -17,8 +17,8 @@ images:
     registry: "registry.registry.svc.cluster.local:5000"
     repository: "quill/mcp"
     pullPolicy: IfNotPresent
-    digest: "sha256:e8c012db4b434bbd6237bf6bdb41d78cd81e83d91e772c670fad0ebb5ff6ca54"
-    tag: "175f1afb26cb4e859d3351d7343f7133ca9afb88"
+    digest: "sha256:67421d0ad46cd2906d65acc023b6e18a246a9d581b3682a2baff1a6d373fbb25"
+    tag: "f7e81500a1c7334a80f0f13f0965bfd2bbd104ed"
   portal:
     registry: "registry.registry.svc.cluster.local:5000"
     repository: "quill/portal"
