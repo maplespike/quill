@@ -18,6 +18,13 @@ jobs:
   validate:
     name: "PR checks"
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-maplespike' || 'ubuntu-latest' }}
+    env:
+      # Same-repo guard: exemptions below apply only when the PR head and
+      # base repos are identical (HEAD_REPO == BASE_REPO), i.e. genuine
+      # Dependabot PRs on this repository. A fork PR claiming a Dependabot
+      # author gets no exemption.
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,9 +62,12 @@ jobs:
         id: linked-issue
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           failed=false
-          if echo "$PR_BODY" | grep -qiE "(Closes|Fixes|Resolves|Related to) #[0-9]+"; then
+          if [[ "$HEAD_REPO" == "$BASE_REPO" && "$PR_AUTHOR" == "dependabot[bot]" ]]; then
+            echo "⏭️  Dependabot PR — issue links are not applicable"
+          elif echo "$PR_BODY" | grep -qiE "(Closes|Fixes|Resolves|Related to) #[0-9]+"; then
             echo "✅ PR references an issue"
           else
             echo "::error::PR body must contain 'Closes #NNN' or 'Related to #NNN'"
@@ -71,6 +81,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           # Never rely on the runner's ambient `gh` credentials: the
           # [self-hosted, nixos] pool is not homogeneous. Runners with stored
           # credentials satisfied this step and runners without them made `gh`
@@ -83,7 +94,9 @@ jobs:
           COMMITS=$(gh pr view "$PR_NUMBER" --json commits --jq '.commits[].messageHeadline')
           FAILED=0
           while IFS= read -r msg; do
-            if echo "$msg" | grep -qiE '#[0-9]+'; then
+            if [[ "$HEAD_REPO" == "$BASE_REPO" && "$PR_AUTHOR" == "dependabot[bot]" ]]; then
+              echo "⏭️  $msg (dependabot)"
+            elif echo "$msg" | grep -qiE '#[0-9]+'; then
               echo "✅ $msg"
             elif echo "$msg" | grep -qiE "^(Merge|chore: release|chore: version)"; then
               echo "⏭️  $msg (merge/release)"
