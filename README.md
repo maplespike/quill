@@ -27,7 +27,7 @@ status: active
 
 > **Repo rename note (2026-07):** Working-directory renamed `maplespike/` → `quill/`. Product-level identifiers (container images, K8s resources, Nix outputs, Helm chart) are now `quill-*`. Brand-level identifiers — the **GitHub remote** (`git@github.com:maplespike/quill.git`), `@maplespike/*` npm scope, `maplespike.ca` domain, `*.maplespike.lan` DNS, K8s namespace `maplespike`, PostgreSQL user — are preserved. See [ADR 0007](./docs/decisions/0007-repo-rename.md) for the full decision record and [CHANGELOG.md](./CHANGELOG.md) for the executed diff.
 >
-> **Current metrics:** [docs/metrics.json](./docs/metrics.json): 207 modules, **186 MCP tools** (incl. `x402-deposit`), ~247K lines TS, 14 counted packages in 17 `packages/` directories (see metrics.json `packages` for the 3 uncounted directories and why).
+> **Current metrics:** [docs/metrics.json](./docs/metrics.json): 207 modules, **186 MCP tools** (incl. `x402-deposit`, currently disabled pending [#1532](https://github.com/maplespike/quill/issues/1532)), ~247K lines TS, 14 counted packages in 17 `packages/` directories (see metrics.json `packages` for the 3 uncounted directories and why).
 
 ---
 
@@ -65,7 +65,7 @@ quill/
 │   ├── engine/           # Entity resolution, graph building, signals, briefs
 │   ├── portal/           # Developer portal & landing page (Astro + React + Tailwind)
 │   ├── api-server/       # REST API gateway (auth, rate limits, usage)
-│   ├── quill-mcp/        # Quill: data-layer MCP server (✅ 186 tools (incl. `x402-deposit`), all live)
+│   ├── quill-mcp/        # Quill: data-layer MCP server (186 tools; `x402-deposit` is off pending #1532)
 │   ├── sdk/              # TypeScript client library (@maplespike/sdk)
 │   ├── sdk-python/       # Python client library (`quill-sdk` on PyPI)
 │   ├── legal-core/       # Legal data SDK
@@ -84,7 +84,7 @@ quill/
 ## Build Plan (7 Phases)
 
 ```
-pipeline-core ──→ SQLite DB ──→ MCP server (186 live tools (incl. `x402-deposit`)) ──→ Dashboard / Console
+pipeline-core ──→ SQLite DB ──→ MCP server (186 tools; x402 off pending #1532) ──→ Dashboard / Console
      │                                                             │
      └── Engine reads same DB ──→ briefs/signals ─────────────────┘
                                                                      │
@@ -95,7 +95,7 @@ pipeline-core ──→ SQLite DB ──→ MCP server (186 live tools (incl. `x
 |-------|------|--------|
 | 1 | **Shared DB** — D1 interface → `better-sqlite3` wrapper, schema migration | ✅ DONE |
 | 2 | **Wire Ingestion** — corporate CSV parse + DB insert, influence real queries | ✅ DONE |
-| 3 | **Wire MCP**: 186 tools (incl. `x402-deposit`) all returning real DB results | ✅ DONE |
+| 3 | **Wire MCP**: 186 tools returning real DB results; `x402-deposit` is shipped but disabled pending staging proof ([#1532](https://github.com/maplespike/quill/issues/1532)) | ✅ DONE |
 | 4 | **Engine integration** — entity resolution + brief gen reads shared DB | ✅ DONE |
 | 5 | **Live Dashboard** — hits MCP/API for live data | ✅ DONE |
 | 6 | **SaaS / Public API** — Stripe + crypto + Interac billing, developer console | 🟡 Stripe live (checkout, webhooks, portal, expiry reconciliation); crypto/Interac pending |
@@ -123,7 +123,7 @@ cd packages/quill-mcp
 pnpm start
 ```
 
-**All 186 MCP tools return real data**: committees, corporate, influence, and government data are all searchable via the SQLite database. No external database configuration required for MCP tools.
+**All 186 MCP tools return real data**: committees, corporate, influence, and government data are all searchable via the SQLite database. No external database configuration required for MCP tools. `x402-deposit` is present in the tool list but disabled (`X402_ENABLED` off) until the staging proof in [#1532](https://github.com/maplespike/quill/issues/1532) lands.
 
 **For full deployment guide, see [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)**
 
