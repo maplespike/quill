@@ -40,7 +40,12 @@ if [ "$(hostname -s)" = "nexus" ]; then
     --created-by gh-ci-doctor --json | head -c 400
 else
   BODY_B64=$(base64 -w0 "$BODY_FILE")
-  ssh -o BatchMode=yes -o ConnectTimeout=10 nexus "bash -s" <<REMOTE
+  # Ephemeral ARC runners start with an empty known_hosts; accept a new host
+  # key once instead of failing with "Host key verification failed".
+  # UserKnownHostsFile=/dev/null ensures no stale or changed host key from a
+  # previous runner incarnation can reject the live key (accept-new only
+  # accepts *new* hosts, not changed keys).
+  ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null nexus "bash -s" <<REMOTE
 set -e
 BODY=\$(echo '$BODY_B64' | base64 -d)
 hermes kanban --board '$BOARD' create '$TITLE' \
