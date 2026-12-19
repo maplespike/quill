@@ -9,6 +9,9 @@ on:
       - "packages/*/README.md"
       - "docs/**/*.md"
       - "docs/metrics.json"
+      - "docs/claims.json"
+      - "scripts/check-readme-claims.mjs"
+      - "scripts/test-readme-claims.mjs"
   push:
     branches: [main, prod]
     paths:
@@ -17,6 +20,9 @@ on:
       - "packages/*/README.md"
       - "docs/**/*.md"
       - "docs/metrics.json"
+      - "docs/claims.json"
+      - "scripts/check-readme-claims.mjs"
+      - "scripts/test-readme-claims.mjs"
   workflow_dispatch:
 
 concurrency:
@@ -40,6 +46,12 @@ jobs:
       - name: ARC runner tools
         if: startsWith(runner.name, 'arc-')
         uses: ./.github/actions/arc-tools
+
+      # ── Check 0: README and README.fr claims ───────────────────
+      - name: "Check README and README.fr claims"
+        run: |
+          node scripts/check-readme-claims.mjs
+          node --test scripts/test-readme-claims.mjs
 
       # ── Check 1: Metadata coverage ──────────────────────────────
       - name: "Check last-reviewed metadata"
