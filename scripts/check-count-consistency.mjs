@@ -71,6 +71,18 @@ for (const doc of ['README.md', 'AGENTS.md', 'llms.txt']) {
   }
 }
 
+// French README uses French word order ("186 outils MCP"). Check both tools
+// and modules so the two language editions cannot drift apart.
+{
+  const text = readFileSync(resolve(ROOT, 'README.fr.md'), 'utf8');
+  for (const m of text.matchAll(/(\d+) outils(?: MCP)?\b/g)) {
+    expect('README.fr.md tool count mention', Number(m[1]), toolsCanon);
+  }
+  for (const m of text.matchAll(/(\d+) modules(?: de données)?\b/g)) {
+    expect('README.fr.md module count mention', Number(m[1]), modulesCanon);
+  }
+}
+
 if (problems.length > 0) {
   console.log(`count consistency: FAIL — ${problems.length} problem(s):`);
   for (const p of problems) console.log(`  ${p}`);
