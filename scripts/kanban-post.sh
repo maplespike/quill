@@ -44,7 +44,7 @@ else
   # key once instead of failing with "Host key verification failed".
   # UserKnownHostsFile=/dev/null ensures no stale or changed host key from a
   # previous runner incarnation can reject the live key (accept-new only
-  # accepts *new* hosts, not changed keys).
+  # accepts *new* hosts, not changed keys). (#1473)
   ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null nexus "bash -s" <<REMOTE
 set -e
 BODY=\$(echo '$BODY_B64' | base64 -d)
