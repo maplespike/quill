@@ -1,7 +1,8 @@
 ---
 version: public-record-1
 name: Quill
-updated: 2026-10-16
+updated: 2026-12-16
+last-reviewed: 2026-12-16
 description: Canadian public-sector sources for research and AI tools.
 colors:
   background: "#f4f2ec"
@@ -295,3 +296,64 @@ node packages/portal/scripts/check-design-browser.mjs
 Keep screenshots and machine-readable results with release evidence. A build alone is not acceptance. Rerun affected checks after a repair. Preserve failed checks as limitations; never weaken assertions to make a release pass.
 
 Deploy through the repository's reviewed PR and GitOps process. Build and scan the portal image, import it into each eligible node's containerd store, pin its digest in Helm values, and let ArgoCD reconcile. Do not patch the live deployment's image outside git. Record operations in the ops log. Verify the public hostname and both portal replicas after rollout. Rollback uses the prior chart digest; no data migration is part of this design change.
+
+## House contract
+
+Verdict: Quill is civic data infrastructure with a public record face. Design makes sources discoverable, evidence inspectable, and limits explicit. A surface that looks authoritative but hides its source, date, or licence fails.
+
+PRODUCT.md is the companion contract for purpose, audience, and truth claims. This section governs how design decisions get made and proven across the portal, docs, and agent-facing surfaces. Where this file and a repo guard disagree, the guard wins and this file gets fixed.
+
+### Authority and method
+
+- The creative director owns art direction and final taste calls. Agents propose, build, and prove. Agents do not quietly rebrand Quill or MapleSpike.
+- Art direction method: Impeccable plus Anthropic frontend-design discipline, applied through this house contract: a named visual idea per surface, type and spacing doing the heavy lifting, no generic template gloss. For Quill that idea is already named: Public Record, ink on paper.
+- Implementation stays Astro-native: Astro for static structure, React islands only for stateful features, existing portal primitives, self-hosted fonts. Static content never becomes a React component for convenience, and content stays visible if JavaScript or observers never run.
+- Voice in interface copy: plain, verdict-first, short active sentences. Say what the source is and what it proves, then the detail. No hype, no filler, no em dashes ever in new copy. Use commas, periods, colons, semicolons, or hyphens.
+- French is a first-class route. Every new surface, badge, and control ships in English and French, with language owned by the route and preserved through navigation and hydration.
+
+### Tokens and type, applied
+
+- The Public Record palette above is the system: paper #f4f2ec, surface #fbfaf6, paper deep #e7e3d8, ink #161614, muted ink #534f46, editorial red #a63029 for markers and emphasis only, line #ddd8cc, input line #cfc8b8, reversed ink planes with on-ink #f6f4ef.
+- Newsreader displays, Source Sans 3 explains, IBM Plex Mono proves: identifiers, counts, hashes, dates, and provenance labels. Mono as decoration alone is a defect.
+- Canonical tokens live in packages/portal/src/styles/tokens/quill.tokens.json, colour roles in ink-and-paper.css with OKLCH twins in ink-and-paper.oklch.css. Derive tints and hover states from source roles. Never hand-pick a hover hex, fork a per-page palette, or request Google Fonts.
+- One identity serves marketing, research, documentation, signup, pricing, and account pages. No dark marketing split, no glassmorphism, no gradient hero, no stock civic imagery.
+
+### Provenance badges
+
+Any surface that shows data, coverage, freshness, status, or a workflow carries one badge with a last-updated date beside it, in both languages:
+
+- `Live`: queried from the live source or API at request time. State the source and the query time. A cached response is not live.
+- `Sanitized snapshot`: real ingested data, cleaned for publication, frozen at the stated date. Most catalogue and coverage surfaces are snapshots and must say so.
+- `Sample workflow`: illustrative query, demo data, or walkthrough. It must not read as a real record, a real jurisdiction result, or a production guarantee.
+- `Real archive`: genuine historical records and past releases, presented as archive with original dates.
+
+Rules: no badge, no data claim. No last-updated date, no badge. Publisher attribution, licence terms, and non-endorsement notices travel with the data on every applicable surface. A SHA-256 hash supports integrity comparison only; no surface may imply it proves authenticity or grants reuse rights. Freshness language matches the ingest record: stale is labelled stale, never animated as live.
+
+### Counts: one source
+
+- Published coverage counts come from packages/portal/src/data/stats.json. Canonical repository metrics come from docs/metrics.json. Prices and plan limits come from packages/portal/src/data/plans.json.
+- Page copy, docs, and this file never hardcode module, tool, jurisdiction, price, or plan-limit numbers. Read the generated data, or print no number.
+- Labels say what was counted and as of when. If portal, docs, README, and metrics disagree, the generated source wins and every surface is fixed in the same change. Metrics drift checks are part of the gate, not an afterthought.
+
+### Accessibility and motion
+
+- WCAG 2.2 AA for every text pair, measured, including reversed planes and editorial red. Visible keyboard focus with explicit focus colours on ink, skip-to-content link, one main landmark, labelled navigation, status in text and never by red or green dot alone.
+- Test at 390px, 768px, and 1440px, with larger text and translated strings. Reflow sections instead of squeezing desktop columns. French string length is a layout input, not a surprise.
+- Motion is 150ms colour and opacity transitions with the house easing. No large entrance animation, continuous decorative loop, or hover lift for passive content. Respect prefers-reduced-motion, prefers-contrast, and forced-colors as the theme provides.
+
+### QA gates
+
+- Portal checks pass: astro check, portal tests, portal build, smoke:dist, and the design browser suite against the built site served through its actual Python runtime.
+- Playwright visual QA on representative routes in English and French, desktop and mobile, screenshot diffs reviewed by a human, never auto-accepted. axe with zero serious or critical violations, keyboard pass, overflow, landmark, font, and language checks green.
+- Docs validation passes for changed markdown, including last-reviewed metadata. Count and metrics drift checks pass wherever numbers print.
+- Provenance badge, last-updated, attribution, and licence notice checked wherever data prints. Share cards checked against the page and language they represent.
+- Pull request evidence names routes, languages, viewports, axe result, screenshot verdict, badge and count source. Evidence comment first, then ready-to-merge, merge only when green through the repo gate. No direct pushes to main, no hand merges.
+
+### Never do
+
+- Never use em dashes in new copy, alt text, metadata, or PR text for this work.
+- Never add stock effects: generic SaaS gradient hero, glassmorphism, floating orbs, fake dashboard chrome, or AI gloss that could belong to any data product.
+- Never duplicate artwork across surfaces or reuse an illustration as filler. Generated art keeps its provenance record, honest caption, dimensions, and budget. No fabricated maps, charts, documents, source seals, or evidence.
+- Never fake live data: no invented live counters, freshness, coverage, uptime, or present-tense claims over snapshot or archive data.
+- Never imply a hash proves authenticity, public availability grants reuse rights, or Quill endorsement by a publisher.
+- Never fork tokens, type, or identity per page or language, and never let a design change edit counts, prices, licence notices, or claims as a side effect.
