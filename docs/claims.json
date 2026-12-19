@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "updated": "2026-12-19",
+  "metrics": "docs/metrics.json",
+  "docs": ["README.md", "README.fr.md"],
+  "counts": {
+    "modules": {
+      "path": "modules.registryCount",
+      "patterns": {
+        "README.md": ["(\\d+)\\s+(?:data\\s+)?modules\\b"],
+        "README.fr.md": ["(\\d+)\\s+modules(?: de données)?\\b"]
+      }
+    },
+    "mcpTools": {
+      "path": "mcpTools.count",
+      "patterns": {
+        "README.md": ["(\\d+)\\s+(?:registered\\s+)?(?:MCP\\s+)?tools\\b"],
+        "README.fr.md": ["(\\d+)\\s+outils(?:\\s+MCP)?\\b"]
+      }
+    },
+    "packages": {
+      "path": "packages.total",
+      "patterns": {
+        "README.md": ["(\\d+)\\s+counted packages\\b"],
+        "README.fr.md": ["(\\d+)\\s+paquets comptés\\b"]
+      }
+    }
+  },
+  "required_markers": {
+    "README.md": [
+      "## Status and claims",
+      "**gated / off**",
+      "Stripe billing",
+      "docs/metrics.json",
+      "scripts/check-readme-claims.mjs"
+    ],
+    "README.fr.md": [
+      "## Statut et preuves",
+      "**différé / désactivé**",
+      "Facturation Stripe",
+      "docs/metrics.json",
+      "scripts/check-readme-claims.mjs"
+    ]
+  },
+  "forbidden_patterns": [
+    "All 186 MCP tools return real data",
+    "all live",
+    "tous en direct",
+    "Stripe live",
+    "Stripe en direct",
+    "166 outils",
+    "135 outils",
+    "142 modules",
+    "all returning real DB results",
+    "All packages compile clean"
+  ],
+  "receipt_links": [
+    "https://github.com/maplespike/quill/issues/1532",
+    "https://github.com/maplespike/quill/issues/1558",
+    "https://github.com/maplespike/quill/issues/1536",
+    "https://github.com/maplespike/quill/issues/1070"
+  ]
+}
