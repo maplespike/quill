@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-07
+last-reviewed: 2026-12-19
 status: active
 ---
 
@@ -25,9 +25,27 @@ status: active
 
 **Status:** Active development · **License:** [`AGPL-3.0-only`](./LICENSE) · **Stack:** TypeScript + Python + NixOS/K3s (backend) · Astro + React + Tailwind v4 (portal) *+ Quill (data-layer MCP)*
 
-> **Repo rename note (2026-07):** Working-directory renamed `maplespike/` → `quill/`. Product-level identifiers (container images, K8s resources, Nix outputs, Helm chart) are now `quill-*`. Brand-level identifiers — the **GitHub remote** (`git@github.com:maplespike/quill.git`), `@maplespike/*` npm scope, `maplespike.ca` domain, `*.maplespike.lan` DNS, K8s namespace `maplespike`, PostgreSQL user — are preserved. See [ADR 0007](./docs/decisions/0007-repo-rename.md) for the full decision record and [CHANGELOG.md](./CHANGELOG.md) for the executed diff.
+> **Repo rename note (2026-07):** Working-directory renamed `maplespike/` → `quill/`. Product-level identifiers (container images, K8s resources, Nix outputs, Helm chart) are now `quill-*`. Brand-level identifiers — the **GitHub remote** (`git@github.com:maplespike/quill.git`), `@maplespike/*` npm scope, `maplespike.ca` domain, private DNS, K8s namespace `maplespike`, PostgreSQL user — are preserved. See [ADR 0007](./docs/decisions/0007-repo-rename.md) for the full decision record and [CHANGELOG.md](./CHANGELOG.md) for the executed diff.
 >
-> **Current metrics:** [docs/metrics.json](./docs/metrics.json): 207 modules, **186 MCP tools** (incl. `x402-deposit`, currently disabled pending [#1532](https://github.com/maplespike/quill/issues/1532)), ~247K lines TS, 14 counted packages in 17 `packages/` directories (see metrics.json `packages` for the 3 uncounted directories and why).
+> **Current metrics:** [docs/metrics.json](./docs/metrics.json): 207 modules, **186 MCP tools** (includes `x402-deposit`, currently disabled pending [#1532](https://github.com/maplespike/quill/issues/1532)), ~247K lines TS, 14 counted packages in 17 `packages/` directories (see metrics.json `packages` for the 3 uncounted directories and why).
+
+---
+
+## Status and claims
+
+Status labels: **design** (planned), **prototype** (experimental code), **merged** (on `main`), **deployed** (released to a target), **live** (serving traffic with a receipt), **measured** (a recorded receipt exists), **gated** (code exists, but the surface is off until receipts land).
+
+| Surface | Status | Evidence |
+|---------|--------|----------|
+| Data ingestion modules (207 registered) | merged; count measured | [docs/metrics.json](./docs/metrics.json); per-source freshness is not claimed here |
+| MCP tools (186 registered) | merged; count measured | [docs/metrics.json](./docs/metrics.json); caller and value receipts are tracked in [#1561](https://github.com/maplespike/quill/issues/1561) |
+| `x402-deposit` | **gated / off** | Disabled (`X402_ENABLED` off) until the staging proof and replay receipts land: [#1532](https://github.com/maplespike/quill/issues/1532), [#1558](https://github.com/maplespike/quill/issues/1558) |
+| Stripe billing | **gated** | Not proven live. Production billing stays off until billing, replay, and rotation receipts land: [#1536](https://github.com/maplespike/quill/issues/1536), [#1558](https://github.com/maplespike/quill/issues/1558), [#1070](https://github.com/maplespike/quill/issues/1070) |
+| Crypto and Interac billing | design | [ROADMAP.md](./ROADMAP.md) Phase 6 |
+| Local Compose dev stack | prototype | [Running the local development stack](#running-the-local-development-stack--smoke-test) |
+| CI and deploy workflows | merged | [.github/workflows/ci.yml](./.github/workflows/ci.yml); live production state is not claimed by this README |
+
+Counts in this file come from [docs/metrics.json](./docs/metrics.json). The claim gate `scripts/check-readme-claims.mjs` checks this README and [README.fr.md](./README.fr.md) against that file and the status markers in [docs/claims.json](./docs/claims.json).
 
 ---
 
@@ -52,7 +70,7 @@ MapleSpike searches, ingests, verifies, and surfaces **207 data modules** from C
 
 Records may include SHA-256 hashes, source provenance, and audit-trail metadata. Hashes support integrity comparisons; they do not establish source authenticity or reuse rights.
 
-**Current metrics:** [See docs/metrics.json](./docs/metrics.json) for current module/tool/line counts. All packages compile clean, SDK tests passing. Cross-reference engine connects lobbying ↔ committees ↔ GIC ↔ contracts ↔ elections.
+**Current metrics:** [See docs/metrics.json](./docs/metrics.json) for current module/tool/line counts. Build and test status comes from CI results. The cross-reference engine connects lobbying ↔ committees ↔ GIC ↔ contracts ↔ elections.
 
 ---
 
@@ -95,10 +113,10 @@ pipeline-core ──→ SQLite DB ──→ MCP server (186 tools; x402 off pend
 |-------|------|--------|
 | 1 | **Shared DB** — D1 interface → `better-sqlite3` wrapper, schema migration | ✅ DONE |
 | 2 | **Wire Ingestion** — corporate CSV parse + DB insert, influence real queries | ✅ DONE |
-| 3 | **Wire MCP**: 186 tools returning real DB results; `x402-deposit` is shipped but disabled pending staging proof ([#1532](https://github.com/maplespike/quill/issues/1532)) | ✅ DONE |
+| 3 | **Wire MCP**: 186 tools wired to database-backed handlers; `x402-deposit` is present in the tool list but disabled pending staging proof ([#1532](https://github.com/maplespike/quill/issues/1532)) | ✅ merged |
 | 4 | **Engine integration** — entity resolution + brief gen reads shared DB | ✅ DONE |
-| 5 | **Live Dashboard** — hits MCP/API for live data | ✅ DONE |
-| 6 | **SaaS / Public API** — Stripe + crypto + Interac billing, developer console | 🟡 Stripe live (checkout, webhooks, portal, expiry reconciliation); crypto/Interac pending |
+| 5 | **Dashboard** — reads MCP/API data | ✅ merged |
+| 6 | **SaaS / Public API** — billing and developer console | 🟡 **Gated** — Stripe checkout/webhook code exists; production billing stays off until receipts land ([#1536](https://github.com/maplespike/quill/issues/1536), [#1558](https://github.com/maplespike/quill/issues/1558), [#1070](https://github.com/maplespike/quill/issues/1070)); crypto/Interac design only |
 | 7 | **CI/CD + White-Label** — GitHub Actions, enterprise tenants, journalism mode | 🔴 TODO |
 
 See [ROADMAP.md](./ROADMAP.md) for the full phased plan. Detailed architecture: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
@@ -123,7 +141,7 @@ cd packages/quill-mcp
 pnpm start
 ```
 
-**All 186 MCP tools return real data**: committees, corporate, influence, and government data are all searchable via the SQLite database. No external database configuration required for MCP tools. `x402-deposit` is present in the tool list but disabled (`X402_ENABLED` off) until the staging proof in [#1532](https://github.com/maplespike/quill/issues/1532) lands.
+**MCP tools:** 186 tools are registered in the server. They are wired to local SQLite-backed data and source fetchers; tool registration is not a live-proof claim. `x402-deposit` is present in the tool list but disabled (`X402_ENABLED` off) until the staging proof in [#1532](https://github.com/maplespike/quill/issues/1532) lands.
 
 **For full deployment guide, see [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)**
 
@@ -255,15 +273,15 @@ Stop the entire stack with `./scripts/dev-up.sh --down`.
 
 The authoritative contributor recipe is **[Running the local development stack & smoke test](#running-the-local-development-stack--smoke-test)** above — use `scripts/dev-up.sh` and `scripts/e2e-smoke.sh` instead of raw `docker-compose up -d` (the v1 binary is not installed on hosts that ship only the `docker compose` plugin).
 
-For production-grade deployment notes, see [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
+For deployment notes, see [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
 
 **Infrastructure Status:**
-- ✅ Docker Compose — Working (local development via `scripts/dev-up.sh`)
-- ✅ Cloudflare Tunnel — Live for `quill.maplespike.ca` / `api.maplespike.ca` / `mcp.maplespike.ca`
-- ✅ Cloudflare Pages — Live for `maplespike.ca` + `www.maplespike.ca` (brand site)
-- 🟡 Production cutover — Track in [ROADMAP.md](./ROADMAP.md) Phase 4 (Mosaic deploy + Stripe live + cronjobs + secrets)
+- Local Compose stack — documented in this README; check CI for current smoke-test results
+- Cloudflare Tunnel — configured for `quill.maplespike.ca` / `api.maplespike.ca` / `mcp.maplespike.ca`; live state needs signed-out readback
+- Cloudflare Pages — configured for `maplespike.ca` + `www.maplespike.ca`; live state needs signed-out readback
+- Production cutover — **gated**. Track `#1536`, `#1558`, `#1070` and [ROADMAP.md](./ROADMAP.md) Phase 4; Stripe stays off until receipts land
 
-All backend data stays on Canadian infrastructure with zero external cloud spend.
+Design intent: backend data stays on Canadian infrastructure with zero external cloud spend.
 
 ---
 
