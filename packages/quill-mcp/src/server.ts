@@ -234,7 +234,7 @@ export class McpServer {
         this.handleResourcesTemplatesList(id, params, send);
         break;
       case 'resources/read':
-        await this.handleResourcesRead(id, params, send);
+        await this.handleResourcesRead(id, params, send, identity);
         break;
       case 'prompts/list':
         this.handlePromptsList(id, params, send);
@@ -251,10 +251,10 @@ export class McpServer {
         break;
       // ── Long-running job surface (#829) ───────────────────────────
       case 'jobs/list':
-        this.handleJobsList(id, send);
+        this.handleJobsList(id, send, identity);
         break;
       case 'jobs/cancel':
-        this.handleJobsCancel(id, params, send);
+        this.handleJobsCancel(id, params, send, identity);
         break;
       default:
         if (id !== null && id !== undefined) {
@@ -437,6 +437,7 @@ export class McpServer {
     id: string | number | undefined,
     params: Record<string, unknown> | undefined,
     send: (r: JsonRpcResponse) => void,
+    identity?: QuotaIdentity,
   ): Promise<void> {
     const uri = (params?.uri as string) ?? '';
     if (!uri) {
@@ -464,7 +465,7 @@ export class McpServer {
       // quill://jobs — job index (#829)
       if (uri === 'quill://jobs') {
         this.jobs.prune();
-        const jobs = this.jobs.list().map(job => ({
+        const jobs = this.jobs.list(identity?.hashed).map(job => ({
           id: job.id,
           uri: `${JOB_URI_PREFIX}${job.id}`,
           tool: job.tool,
@@ -485,7 +486,7 @@ export class McpServer {
       // quill://jobs/{id} — long-running job status + result
       const jobId = parseJobUri(uri);
       if (jobId) {
-        const job = this.jobs.get(jobId);
+        const job = this.jobs.get(jobId, identity?.hashed);
         if (!job) {
           send(this.error(id ?? null, -32602, `Job not found: ${jobId}`));
           return;
@@ -795,10 +796,11 @@ export class McpServer {
   private handleJobsList(
     id: string | number | undefined,
     send: (r: JsonRpcResponse) => void,
+    identity?: QuotaIdentity,
   ): void {
     this.jobs.prune();
     send(this.result(id ?? null, {
-      jobs: this.jobs.list().map(job => this.jobs.toResource(job)),
+      jobs: this.jobs.list(identity?.hashed).map(job => this.jobs.toResource(job)),
     }));
   }
 
@@ -806,13 +808,14 @@ export class McpServer {
     id: string | number | undefined,
     params: Record<string, unknown> | undefined,
     send: (r: JsonRpcResponse) => void,
+    identity?: QuotaIdentity,
   ): void {
     const jobId = typeof params?.id === 'string' ? params.id : '';
     if (!jobId) {
       send(this.error(id ?? null, -32602, 'Invalid params: must include "id"'));
       return;
     }
-    const job = this.jobs.cancel(jobId);
+    const job = this.jobs.cancel(jobId, identity?.hashed);
     if (!job) {
       send(this.error(id ?? null, -32602, `Job not found: ${jobId}`));
       return;
@@ -841,6 +844,7 @@ export class McpServer {
     const maxJobMs = parseInt(process.env['QUILL_JOB_TIMEOUT_MS'] ?? '', 10) || 600_000;
     const job: JobRecord = this.jobs.start({
       tool: toolName,
+      owner: identity?.hashed,
       runner: async (_signal, report) => {
         report({ step: 'started', fraction: 0 });
         const call = () => tool.handler(args);
