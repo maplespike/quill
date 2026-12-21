@@ -1,5 +1,5 @@
 ---
-last-reviewed: 2026-07-08
+last-reviewed: 2026-12-19
 status: active
 ---
 
@@ -9,8 +9,8 @@ status: active
 > **Build:** ✅ `pnpm build` passes (14/14 packages — `i18n` added since the prior 13-package baseline)
 > **Tests:** 1750+ passing (pipeline-core 339, quill-mcp 903, api-server 610, engine 56, sdk 9, notification-service 13, i18n TBD, portal 128) — verified 2026-11-16 after full audit + gap-fix session.
 > **Modules:** 207 registered modules (runtime `getAllModules()`), 203 standalone ingestion subdirs — see [`docs/metrics.json`](./docs/metrics.json)
-> **MCP tools:** **185** registered in `tools/index.ts` (added `getting_started` for onboarding; 184 prior + 1 new). All 185 verified live via MCP.
-> **TypeScript:** 221,431 lines across 1,622 files, 14 packages
+> **MCP tools:** **186** registered (see [docs/metrics.json](./docs/metrics.json)). Registration is not a live-proof claim; `x402-deposit` stays disabled pending [#1532](https://github.com/maplespike/quill/issues/1532).
+> **TypeScript:** counts generated in [docs/metrics.json](./docs/metrics.json).
 > **MVP tracker:** [#665](https://github.com/maplespike/quill/issues/665) — Real readiness: ~30%
 > **Open issues:** 4 strategic (the 3 quality sub-issues from the v0.3.0 cleanup are closed; full list at bottom)
 
@@ -172,7 +172,7 @@ Deploy path customers touch. Cloudflare Tunnel is the only canonical external-ex
 | SEDAR+ corp filings (#137): full fetcher/parser/db/index per SEDI template | P2 | 16-20h | `.sisyphus/plans/issue-137-sedar-module.md` | 🟡 Draft (registry entry exists; 4-file stub; `parser.ts`/`db.ts` missing) |
 | Journalism mode (#138): annotations table; 4 API routes gated on `tenant.journalismMode`; 3 MCP tools (`get_annotations`/`annotate`/`search_annotations`); portal UI (citation override + Sheet panel); Frostbite Gazette integration | P2 | 24h | `.sisyphus/plans/issue-138-journalism-mode.md` | 🟡 Draft (flag exists in types/schemas; zero behavioral effect) |
 | NT/NU live tests (#194/#195): `LIVE_DATA_TEST=true` gated block on production endpoints; export `parseFederalRegistryHtml` for direct fixture tests | P2 | 4h | `.sisyphus/plans/issue-194-195-live-tests-live-tests.md` | 🟡 Draft |
-| Stripe billing (checkout, webhooks, customer portal, payment reconciliation, tier expiry cron) | P1 | 16h | `packages/api-server/src/routes/billing-stripe.ts` | ✅ Live (2026-07-14 — D1/SQLite/Postgres/Memory storage backends implement `createPaymentReconciliation`, `getPaymentReconciliations`, `findTenantsForTierExpiry`; `/v1/billing/reconcile-expiry` route active; docs updated) |
+| Stripe billing (checkout, webhooks, customer portal, payment reconciliation, tier expiry cron) | P1 | 16h | `packages/api-server/src/routes/billing-stripe.ts` | 🟡 Gated: code exists, not proven live. Production billing stays off until receipts land ([#1536](https://github.com/maplespike/quill/issues/1536), [#1558](https://github.com/maplespike/quill/issues/1558), [#1070](https://github.com/maplespike/quill/issues/1070)) |
 
 ### 5.2 Module coverage — registry → disk (22 missing)
 
