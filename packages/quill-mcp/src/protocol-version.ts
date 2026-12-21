@@ -36,6 +36,9 @@ export const PROTOCOL_VERSION_HEADER = 'mcp-protocol-version';
 /** Wire header that names the JSON-RPC method in 2026-07-28 stateless mode. */
 export const METHOD_HEADER = 'mcp-method';
 
+/** Wire header naming the tool, resource, or prompt in 2026-07-28 mode. */
+export const NAME_HEADER = 'mcp-name';
+
 /** Resource TTL advertised in 2026-07-28 resources/list. */
 export const MODERN_RESOURCE_TTL_MS = 30_000;
 
@@ -156,4 +159,65 @@ export function checkStatelessRequest(
     return `${METHOD_HEADER} header "${declared}" does not match request method "${bodyMethod}"`;
   }
   return null;
+}
+
+/** Expected Mcp-Name value for methods that name a target, else null. */
+export function expectedNameHeader(method: string | undefined, params: Record<string, unknown> | undefined): string | null {
+  if (!params) return null;
+  if (method === 'tools/call' || method === 'prompts/get') {
+    return typeof params['name'] === 'string' ? params['name'] : null;
+  }
+  if (method === 'resources/read') {
+    return typeof params['uri'] === 'string' ? params['uri'] : null;
+  }
+  return null;
+}
+
+/**
+ * Validate the 2026-07-28 per-request contract: required _meta fields and
+ * mirrored Mcp-Method / Mcp-Name headers. Returns an error message or null.
+ * Legacy negotiations are untouched.
+ */
+export function checkModernRequest(
+  negotiation: ProtocolNegotiation,
+  headers: Record<string, string | string[] | undefined>,
+  message: { method?: unknown; params?: unknown },
+): string | null {
+  const base = checkStatelessRequest(negotiation, headers, typeof message.method === 'string' ? message.method : undefined);
+  if (base || !negotiation.stateless) return base;
+  const params = (message.params && typeof message.params === 'object')
+    ? message.params as Record<string, unknown> : undefined;
+  const meta = (params?.['_meta'] && typeof params['_meta'] === 'object')
+    ? params['_meta'] as Record<string, unknown> : undefined;
+  if (meta?.['io.modelcontextprotocol/protocolVersion'] !== MODERN_PROTOCOL_VERSION) {
+    return 'Missing or mismatched _meta io.modelcontextprotocol/protocolVersion (required by 2026-07-28)';
+  }
+  const caps = meta?.['io.modelcontextprotocol/clientCapabilities'];
+  if (!caps || typeof caps !== 'object' || Array.isArray(caps)) {
+    return 'Missing _meta io.modelcontextprotocol/clientCapabilities (required by 2026-07-28)';
+  }
+  const expected = expectedNameHeader(typeof message.method === 'string' ? message.method : undefined, params);
+  if (expected !== null) {
+    const declared = firstHeader(headers, NAME_HEADER);
+    if (!declared) return `Missing ${NAME_HEADER} header (required by ${MODERN_PROTOCOL_VERSION} stateless mode)`;
+    if (declared !== expected) return `${NAME_HEADER} header "${declared}" does not match request target "${expected}"`;
+  }
+  return null;
+}
+
+/** Origin check for Streamable HTTP: absent is fine, present must be allowlisted or same-host. */
+export function checkOrigin(
+  headers: Record<string, string | string[] | undefined>,
+  env: NodeJS.ProcessEnv = process.env,
+): string | null {
+  const origin = firstHeader(headers, 'origin');
+  if (!origin) return null;
+  let parsed: URL;
+  try { parsed = new URL(origin); } catch { return 'Invalid Origin header'; }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return 'Invalid Origin header';
+  const allow = (env['QUILL_ALLOWED_ORIGINS'] ?? '').split(',').map(v => v.trim()).filter(Boolean);
+  if (allow.includes(origin) || allow.includes(parsed.origin)) return null;
+  const host = firstHeader(headers, 'host');
+  if (host && parsed.host === host) return null;
+  return 'Origin not allowed';
 }
