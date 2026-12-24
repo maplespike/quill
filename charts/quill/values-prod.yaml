@@ -11,14 +11,14 @@ images:
     registry: "registry.registry.svc.cluster.local:5000"
     repository: "quill/api"
     pullPolicy: IfNotPresent
-    digest: "sha256:42846d14ae8287cfe01ae44e0453b3363a778d61b72a548f3e8d2de4788ad84e"
-    tag: "9f3a48d6ae9982f0adf3f637f8c7d9dedf0a680b"
+    digest: "sha256:beaaf53c5649a187183461a62ed32bd5eea42350b5f387f8d48850b1c8ac9cd0"
+    tag: "0f24898b78067d65cc85ee497003ce0c48fdf61e"
   mcp:
     registry: "registry.registry.svc.cluster.local:5000"
     repository: "quill/mcp"
     pullPolicy: IfNotPresent
-    digest: "sha256:081bab0cd640e5412d56c887269f877b1a21c93cd103399e0ed53e2645ccbade"
-    tag: "bd65fcbe5ee40911a173b08dc5b90ce7db07ff83"
+    digest: "sha256:67421d0ad46cd2906d65acc023b6e18a246a9d581b3682a2baff1a6d373fbb25"
+    tag: "f7e81500a1c7334a80f0f13f0965bfd2bbd104ed"
   portal:
     registry: "registry.registry.svc.cluster.local:5000"
     repository: "quill/portal"
@@ -45,6 +45,38 @@ affinityHosts: &quillHeavyHosts
   - nexus
   - sentry
 preferredHost: &quillPreferredHost nexus
+
+# Cutover claims, rendered only when useLocalPathCopies is flipped
+# (default false). api/search get local-path copies; backups gets a
+# static-bind PVC (quill-backups-local, RWX, storageClassName empty)
+# that binds to the Infra NFS PersistentVolume named in
+# backupsVolumeName. The flag also switches workloads onto those claims.
+# The original Longhorn PVCs are never deleted by this flag.
+#
+# media-k8s #671 (383ade63) caps Longhorn at 40Gi / 3 claims and
+# local-path at 50Gi / 4 claims. This cutover's local-path copies are
+# only api + search (10Gi / 2), which fits. backups is NFS, not
+# local-path: Infra's PersistentVolume quill-backups-nfs is 40Gi, RWX,
+# Retain, storageClassName empty, with claimRef
+# maplespike/quill-backups-local. The PVC request stays 30Gi (17.25 GiB
+# used 2026-11-24 11:31 PM America/Winnipeg; Bound sizes re-checked
+# 11:40 PM CT) so it is <= 40Gi and can bind. No node pin on the
+# backups claim. The backup job stays co-located with api-data and
+# mounts the NFS claim there (RWX). Staging keeps backupsVolumeName
+# empty; a staging cutover is a later pass.
+storageCutover:
+  useLocalPathCopies: true
+  backupsVolumeName: quill-backups-nfs
+  api:
+    size: 5Gi
+    storageClass: local-path
+    node: sentry
+  search:
+    size: 5Gi
+    storageClass: local-path
+    node: sentry
+  backups:
+    size: 30Gi
 
 api:
   replicas: 1
@@ -83,13 +115,17 @@ api:
     tls: true
   storage:
     size: 5Gi
-    # Migrated from local-path to longhorn (t_9dfeef39): 2 replicas, removing
-    # the single-nexus failure domain for the API's SQLite volume.
-    storageClass: longhorn
-    # 2026-10-28: longhorn RWO; schedule via affinityHosts (not forge).
+    # Longhorn retirement gate G4: no chart value may mint a new longhorn
+    # claim. The already-bound quill-api-data claim keeps its immutable class;
+    # a new claim from this value binds local-path. Use storageCutover for the
+    # explicit data move off the old claim.
+    storageClass: local-path
+    # Schedule via affinityHosts (not forge); local-path is node-local.
     nodeName: ""
   affinityHosts: *quillHeavyHosts
-  preferredHost: *quillPreferredHost
+  # Pin to sentry for the local-path cutover (the new claims bind there).
+  # Longhorn can still attach the existing claim on sentry until the flip.
+  preferredHost: sentry
 mcp:
   replicas: 1
   port: 3001
@@ -142,7 +178,9 @@ database:
     limits:
       cpu: 500m
       memory: 512Mi
-  storageClass: longhorn
+  # database is disabled in prod. Its class is local-path under gate G4 so
+  # enabling it cannot mint a Longhorn claim; no existing claim is rewritten.
+  storageClass: local-path
   nodeName: ""
 portal:
   enabled: true
@@ -293,10 +331,11 @@ search:
   metricsPort: 9466
   logLevel: info
   indexStorage: 5Gi
-  # Durable class. The claim is quill-search-data. The old local-path
+  # The claim is quill-search-data. New claims bind local-path under gate G4;
+  # the already-bound claim keeps its immutable class. The old local-path
   # quill-search-index claim is rendered only while migrateLegacyIndex is
   # true; with it false Argo CD prunes it. See docs/ops/BACKUPS.md.
-  storageClass: longhorn
+  storageClass: local-path
   migrateLegacyIndex: false
   # Serve process idles near 2Mi (operator sample). This pod runs
   # `quill-search serve` only. Index build (32MiB tantivy writer) and the
@@ -314,10 +353,10 @@ search:
   # nodeName from this value and ignores nodeSelector for the copy.
   # After the copy, set migrateLegacyIndex to false and leave nodeName set.
   # The backup claim is ReadWriteOnce, so search and its backup must stay
-  # 2026-10-28: nexus|sentry only; longhorn RWO attaches on chosen node.
+  # 2026-11-27: node-local class; schedule via affinityHosts (not forge).
   nodeName: ""
   affinityHosts: *quillHeavyHosts
-  preferredHost: *quillPreferredHost
+  preferredHost: sentry
 
 # Daily backups of the SQLite file and the search index, plus a freshness
 # check and a weekly restore drill. The claim is longhorn, same class as the
@@ -348,17 +387,19 @@ backups:
   #   - verify-freshness needs the newest backup younger than maxAgeHours: 26;
   #     a daily job against a 3-day window can lose two runs and still pass.
   #   - the weekly drill (Sunday) restores whatever is current; it does not
-  #     need history, and Longhorn's S3 backupstore holds the volume-level
-  #     snapshots separately (weekly-backup, retain: 1).
+  #     need history. The old Longhorn backupstore still holds historical
+  #     volume-level snapshots (weekly-backup, retain: 1); new claims use
+  #     local-path.
   # The search index is derived data — rebuildable from the SQLite dump by the
   # ingest pipelines — so long index history has no recovery value that the
   # dump does not already provide.
   # Archives age out via `-mtime +RETENTION_DAYS` on the next run; no PVC
-  # surgery, and storageClass stays put (immutable on a bound claim anyway).
+  # surgery. storageClass is immutable on a bound claim, so this value only
+  # applies to claims created from now on.
   retentionDays: 3
   maxAgeHours: 26
   storage: 30Gi
-  storageClass: longhorn
+  storageClass: local-path
   accessMode: ReadWriteOnce
   timeZone: Etc/UTC
   resources:

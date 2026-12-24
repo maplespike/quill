@@ -141,7 +141,7 @@ echo ""
 echo "Checking endpoints..."
 check_endpoint "Portal" "https://$DOMAIN/" "200"
 check_endpoint "API Health" "https://api.$DOMAIN/v1/health" "200"
-check_endpoint "API Modules" "https://api.$DOMAIN/v1/modules" "200"
+check_endpoint "API Status" "https://api.$DOMAIN/v1/status" "200"
 
 echo ""
 check_pods

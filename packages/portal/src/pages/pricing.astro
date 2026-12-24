@@ -61,7 +61,7 @@ const tiers: {
   {
     name: { en: "Free", fr: "Gratuit" },
     price: fmtMoney(freePlan.price_cents),
-    period: "/mo",
+    period: "CAD/mo",
     description: {
       en: "For individual researchers and AI enthusiasts exploring Canadian government data with their chatbot.",
       fr: "Pour les chercheurs individuels et les passionnés d'IA qui explorent les données gouvernementales canadiennes avec leur chatbot.",
@@ -70,11 +70,12 @@ const tiers: {
     badgeVariant: "outline",
     features: [
       callsFeature(freePlan),
-      modulesToolsBi(),
-      { en: "Works with any AI chatbot (Claude, ChatGPT, Gemini, etc.)", fr: "Fonctionne avec tout chatbot IA (Claude, ChatGPT, Gemini, etc.)" },
-      { en: "7-day historical data window", fr: "Fenêtre de données historiques de 7 jours" },
-      { en: "REST API access (rate-limited)", fr: "Accès à l'API REST (limité)" },
-      { en: "Community Discord support", fr: "Support communautaire Discord" },
+      { en: "Discovery and metadata only: catalog, citations, compliance, public releases", fr: "Découverte et métadonnées seulement : catalogue, citations, conformité, publications publiques" },
+      { en: `Browse the catalog of all ${statsData.modules} modules (full data queries need Pro)`, fr: `Parcourez le catalogue des ${statsData.modules} modules (les requêtes complètes exigent Pro)` },
+      { en: "MCP discovery tools only (full tool set needs Pro)", fr: "Outils MCP de découverte seulement (l'ensemble complet exige Pro)" },
+      { en: "REST discovery endpoints, rate-limited", fr: "Points de terminaison REST de découverte, avec limite de débit" },
+      { en: "No credit card required", fr: "Aucune carte de crédit requise" },
+      { en: "Community support", fr: "Support communautaire" },
     ],
     cta: { en: "Get Started", fr: "Commencer" },
     href: "/signup",
@@ -85,7 +86,7 @@ const tiers: {
   {
     name: { en: "Pro", fr: "Pro" },
     price: fmtMoney(proPlan.price_cents),
-    period: "/mo",
+    period: "CAD/mo",
     description: {
       en: "For journalists, analysts, and teams who need real-time government intelligence.",
       fr: "Pour les journalistes, analystes et équipes qui ont besoin d'une veille gouvernementale en temps réel.",
@@ -94,6 +95,8 @@ const tiers: {
     badgeVariant: "default",
     features: [
       callsFeature(proPlan),
+      modulesToolsBi(),
+      { en: "Full data queries across every module", fr: "Requêtes de données complètes sur chaque module" },
       { en: "Real-time signal detection via engine", fr: "Détection de signaux en temps réel via le moteur" },
       { en: "Full historical data access (all years)", fr: "Accès complet aux données historiques (toutes années)" },
       { en: "MCP server integration for AI agents", fr: "Intégration du serveur MCP pour les agents IA" },
@@ -109,7 +112,7 @@ const tiers: {
   {
     name: { en: "Business", fr: "Entreprise" },
     price: fmtMoney(bizPlan.price_cents),
-    period: "/mo",
+    period: "CAD/mo",
     description: {
       en: "For government departments, media organizations, and large-scale compliance teams.",
       fr: "Pour les ministères, les organisations médiatiques et les grandes équipes de conformité.",
@@ -145,14 +148,14 @@ const allFeatures: Bi[] = [
   { en: "Record-integrity metadata", fr: "Métadonnées d'intégrité des enregistrements" },
 ];
 const featureValues: Record<string, Bi[]> = {
-  "Data modules": [{ en: `${statsData.modules} modules`, fr: `${statsData.modules} modules` }, { en: `${statsData.modules} modules`, fr: `${statsData.modules} modules` }, { en: `${statsData.modules} + custom`, fr: `${statsData.modules} + sur mesure` }],
+  "Data modules": [{ en: "Catalog only", fr: "Catalogue seulement" }, { en: `${statsData.modules} modules, full data`, fr: `${statsData.modules} modules, données complètes` }, { en: `${statsData.modules} + custom`, fr: `${statsData.modules} + sur mesure` }],
   "API calls": [
     { en: `${fmtInt(freePlan.credits_per_month, false)}/mo`, fr: `${fmtInt(freePlan.credits_per_month, true)}/mois` },
     { en: `${fmtInt(proPlan.credits_per_month, false)}/mo`, fr: `${fmtInt(proPlan.credits_per_month, true)}/mois` },
     { en: `${fmtInt(bizPlan.credits_per_month, false)}/mo`, fr: `${fmtInt(bizPlan.credits_per_month, true)}/mois` },
   ],
-  "MCP for AI chatbots": [{ en: "Yes", fr: "Oui" }, { en: "Yes", fr: "Oui" }, { en: "Yes", fr: "Oui" }],
-  "Historical access": [{ en: "7 days", fr: "7 jours" }, { en: "Full", fr: "Complet" }, { en: "Full", fr: "Complet" }],
+  "MCP for AI chatbots": [{ en: "Discovery only", fr: "Découverte seulement" }, { en: `${statsData.tools} tools`, fr: `${statsData.tools} outils` }, { en: `${statsData.tools} tools`, fr: `${statsData.tools} outils` }],
+  "Historical access": [{ en: "No", fr: "Non" }, { en: "Full", fr: "Complet" }, { en: "Full", fr: "Complet" }],
   "Real-time signals": [{ en: "No", fr: "Non" }, { en: "Yes", fr: "Oui" }, { en: "Yes", fr: "Oui" }],
   "SDK access": [{ en: "No", fr: "Non" }, { en: "TS + Python", fr: "TS + Python" }, { en: "TS + Python", fr: "TS + Python" }],
   "Support": [{ en: "Community", fr: "Communauté" }, { en: "Priority 4hr", fr: "Prioritaire 4 h" }, { en: "Dedicated", fr: "Dédié" }],
@@ -177,8 +180,8 @@ const featureValues: Record<string, Bi[]> = {
       </h1>
       <p class="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
         {t(
-          "From solo researchers to enterprise government intelligence teams — access Canada's unified data layer at a plan that fits.",
-          "Des chercheurs indépendants aux équipes gouvernementales de veille — accédez à la couche de données unifiée du Canada avec un forfait adapté.",
+          "Prices in Canadian dollars, per month. Free is discovery and metadata only: catalog, citations, compliance, and public releases, with no credit card required. Full data queries and the full MCP tool set need Pro.",
+          "Prix en dollars canadiens, par mois. Le forfait gratuit couvre la découverte et les métadonnées seulement : catalogue, citations, conformité et publications publiques, sans carte de crédit. Les requêtes complètes et l'ensemble complet des outils MCP exigent Pro.",
         )}
       </p>
     </div>
@@ -230,7 +233,7 @@ const featureValues: Record<string, Bi[]> = {
                       stroke-width="2"
                       stroke-linecap="round"
                       stroke-linejoin="round"
-                      class="mt-0.5 shrink-0 text-primary"
+                      class="mt-0.5 shrink-0 text-primary" aria-hidden="true" focusable="false"
                     >
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
@@ -326,10 +329,10 @@ const featureValues: Record<string, Bi[]> = {
                           stroke-width="2"
                           stroke-linecap="round"
                           stroke-linejoin="round"
-                          class="mx-auto text-primary"
+                          class="mx-auto text-primary" aria-hidden="true" focusable="false"
                         >
                           <polyline points="20 6 9 17 4 12" />
-                        </svg>
+                        </svg><span class="sr-only">{t("Included", "Inclus")}</span>
                       ) : (
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -341,11 +344,11 @@ const featureValues: Record<string, Bi[]> = {
                           stroke-width="2"
                           stroke-linecap="round"
                           stroke-linejoin="round"
-                          class="mx-auto text-muted-foreground/40"
+                          class="mx-auto text-muted-foreground/40" aria-hidden="true" focusable="false"
                         >
                           <line x1="18" x2="6" y1="6" y2="18" />
                           <line x1="6" x2="18" y1="6" y2="18" />
-                        </svg>
+                        </svg><span class="sr-only">{t("Not included", "Non inclus")}</span>
                       )
                     ) : (
                       <span class="text-sm">{tb(value)}</span>
@@ -392,8 +395,8 @@ const featureValues: Record<string, Bi[]> = {
           <h3 class="mb-2 font-semibold">{t("Is there a free trial for Pro?", "Y a-t-il un essai gratuit pour Pro?")}</h3>
           <p class="text-sm text-muted-foreground">
             {t(
-              "Absolutely. 14-day free trial with full Pro access. No credit card required.",
-              "Absolument. Essai gratuit de 14 jours avec accès Pro complet. Sans carte de crédit.",
+              "There is no Pro trial. Start with the free key (discovery and metadata, no credit card), then upgrade when you need full data queries.",
+              "Il n'y a pas d'essai Pro. Commencez avec la clé gratuite (découverte et métadonnées, sans carte de crédit), puis passez à Pro quand vous aurez besoin des requêtes complètes.",
             )}
           </p>
         </div>

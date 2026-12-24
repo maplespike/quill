@@ -61,6 +61,28 @@ const agents = readJson('packages/portal/public/agents.json');
   expect('agents.json description tools', m ? Number(m[1]) : NaN, toolsCanon);
 }
 
+// Hand-typed counts in the top-level docs drifted (184/185 vs generated 186)
+// because this checker never read them. Every "N MCP tools" / "N tools"
+// mention in these files must match metrics.json.
+for (const doc of ['README.md', 'AGENTS.md', 'llms.txt']) {
+  const text = readFileSync(resolve(ROOT, doc), 'utf8');
+  for (const m of text.matchAll(/(\d+) (?:MCP |live )?tools\b/g)) {
+    expect(`${doc} tool count mention`, Number(m[1]), toolsCanon);
+  }
+}
+
+// French README uses French word order ("186 outils MCP"). Check both tools
+// and modules so the two language editions cannot drift apart.
+{
+  const text = readFileSync(resolve(ROOT, 'README.fr.md'), 'utf8');
+  for (const m of text.matchAll(/(\d+) outils(?: MCP)?\b/g)) {
+    expect('README.fr.md tool count mention', Number(m[1]), toolsCanon);
+  }
+  for (const m of text.matchAll(/(\d+) modules(?: de données)?\b/g)) {
+    expect('README.fr.md module count mention', Number(m[1]), modulesCanon);
+  }
+}
+
 if (problems.length > 0) {
   console.log(`count consistency: FAIL — ${problems.length} problem(s):`);
   for (const p of problems) console.log(`  ${p}`);

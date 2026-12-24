@@ -99,6 +99,8 @@ export default function SignupForm() {
   const [hasWallet, setHasWallet] = useState(false);
   const [hasSolanaWallet, setHasSolanaWallet] = useState(false);
   const [freshKey, setFreshKey] = useState<string | null>(null);
+  const [emailName, setEmailName] = useState("");
+  const [email, setEmail] = useState("");
 
   useEffect(() => {
     setAuth(getAuthState());
@@ -116,11 +118,43 @@ export default function SignupForm() {
       const data = await resp.json();
       setProviders(data?.data?.providers || []);
     } catch {
-      setError("Could not reach auth server");
+      setError("Could not reach the auth server, so GitHub sign-in is hidden for now. Email and passkey signup above still work, or check quill.maplespike.ca/status.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  /* ── Email Registration ──────────────────────────────────────── */
+
+  // POST /v1/register creates a free tenant and returns the API key once.
+  // The email is hashed server-side and used for the verification message.
+  async function handleEmailRegister() {
+    setBusy("email-register");
+    setError(null);
+    try {
+      const resp = await fetch(`${getApiBase()}/v1/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: emailName.trim(), email: email.trim() }),
+      });
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data?.success) {
+        throw new Error(data?.error?.message || "Registration failed. Check the email address and try again.");
+      }
+      const key = data.data?.apiKey?.key;
+      if (!key) throw new Error("Registration succeeded but no API key was returned. Contact support.");
+      localStorage.setItem("quill-api-key", key);
+      setFreshKey(key);
+      if (data.data?.tenant?.id) {
+        setAuthState(key, data.data.tenant.id, "email");
+        setAuth({ token: key, userId: data.data.tenant.id, method: "email" });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Registration failed");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   /* ── Passkey Registration ────────────────────────────────────── */
 
@@ -464,9 +498,8 @@ export default function SignupForm() {
       <CardHeader>
         <CardTitle className="text-lg">Sign up</CardTitle>
         <CardDescription>
-          {webAuthnSupported
-            ? "Register a passkey or connect your wallet"
-            : "Choose your sign-in method"}
+          Free key, no credit card. Use email, a passkey, or GitHub.
+          The free tier covers discovery and metadata; full data queries need Pro.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -476,8 +509,56 @@ export default function SignupForm() {
           </div>
         )}
 
+        <div className="space-y-3">
+          <div>
+            <label htmlFor="signup-name" className="text-xs font-medium text-muted-foreground">Name</label>
+            <input
+              id="signup-name"
+              type="text"
+              autoComplete="name"
+              value={emailName}
+              onChange={(e) => setEmailName(e.target.value)}
+              className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              placeholder="Your name"
+            />
+          </div>
+          <div>
+            <label htmlFor="signup-email" className="text-xs font-medium text-muted-foreground">Email</label>
+            <input
+              id="signup-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              placeholder="you@example.ca"
+            />
+          </div>
+          <Button
+            className="w-full"
+            disabled={busy !== null || !emailName.trim() || !email.trim()}
+            onClick={handleEmailRegister}
+          >
+            {busy === "email-register" ? "Creating your key..." : "Get my free API key"}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            We email a verification link. Your address is stored hashed, not in plain text.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 py-4">
+          <Separator className="flex-1" />
+          <span className="text-xs text-muted-foreground">or</span>
+          <Separator className="flex-1" />
+        </div>
+
         {webAuthnSupported && (
           <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              A passkey is a passwordless sign-in stored on your device
+              (Face ID, fingerprint, Windows Hello, or a security key).
+              Nothing to type and nothing to leak.
+            </p>
             <Button
               className="w-full"
               disabled={busy !== null}
@@ -608,8 +689,8 @@ export default function SignupForm() {
 
 function ProviderButton({ provider, base }: { provider: Provider; base: string }) {
   const icons: Record<string, string> = {
-    casdoor: "🔑",
-    github: "🐙",
+    casdoor: "ID",
+    github: "GH",
     google: "G",
     microsoft: "M",
   };

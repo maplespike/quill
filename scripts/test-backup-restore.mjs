@@ -26,11 +26,18 @@ test('sqlite backup restores the same row counts while a writer is open', () => 
     live.exec('PRAGMA journal_mode = WAL');
     live.exec('CREATE TABLE tenants (id TEXT PRIMARY KEY, name TEXT)');
     live.prepare('INSERT INTO tenants (id, name) VALUES (?, ?)').run('t1', 'Ada');
+    const destDir = path.join(dir, 'backups');
+    const scratchDir = path.join(dir, 'write-scratch');
     const result = backupSqliteFile({
       sourcePath: source,
-      destDir: path.join(dir, 'backups'),
+      destDir,
+      scratchDir,
+      backupsMount: dir,
       retentionDays: 14,
     });
+    assert.ok(result.dest.startsWith(destDir + '/'), result.dest);
+    assert.ok(result.sha256 && /^[0-9a-f]{64}$/.test(result.sha256), result.sha256);
+    assert.equal(existsSync(`${result.dest}.sha256`), true);
     live.prepare('INSERT INTO tenants (id, name) VALUES (?, ?)').run('t2', 'Lin');
     const restored = checkSqliteRestore(result.dest, path.join(dir, 'scratch', 'restored.db'));
     assert.equal(restored.ok, true, restored.problems.join('; '));
@@ -94,10 +101,18 @@ test('search backup script drops an archive older than retention', () => {
     spawnSync('mkdir', ['-p', index], { encoding: 'utf8' });
     writeFileSync(path.join(index, 'quill-meta.json'), '{"docs":1,"kinds":{},"built_at":"2026-10-26T00:00:00Z"}\n');
     writeFileSync(path.join(index, 'segment'), 'seg\n');
+    const searchEnv = {
+      ...process.env,
+      INDEX_DIR: index,
+      DEST_DIR: dest,
+      SCRATCH_DIR: path.join(dir, 'scratch'),
+      BACKUPS_MOUNT: dir,
+      RETENTION_DAYS: '14',
+    };
     const first = spawnSync('sh', ['charts/quill/files/search-backup.sh'], {
       cwd: root,
       encoding: 'utf8',
-      env: { ...process.env, INDEX_DIR: index, DEST_DIR: dest, RETENTION_DAYS: '14' },
+      env: searchEnv,
     });
     assert.equal(first.status, 0, first.stderr);
     const old = path.join(dest, 'index-20200101T000000Z.tar.gz');
@@ -110,7 +125,7 @@ test('search backup script drops an archive older than retention', () => {
     const second = spawnSync('sh', ['charts/quill/files/search-backup.sh'], {
       cwd: root,
       encoding: 'utf8',
-      env: { ...process.env, INDEX_DIR: index, DEST_DIR: dest, RETENTION_DAYS: '14' },
+      env: searchEnv,
     });
     assert.equal(second.status, 0, second.stderr);
     assert.equal(existsSync(old), false);
@@ -131,7 +146,10 @@ test('chart backup contract', (t) => {
   const redis = readFileSync(path.join(root, 'charts/quill/templates/redis.yaml'), 'utf8');
   const netpol = readFileSync(path.join(root, 'charts/quill/templates/networkpolicy.yaml'), 'utf8');
   const pg = readFileSync(path.join(root, 'charts/quill/files/postgres-backup.sh'), 'utf8');
-  assert.match(values, /storageClass: longhorn/);
+  // Gate G4: no chart value may name longhorn. Existing bound claims keep
+  // their immutable class; new claims from this file bind local-path.
+  assert.doesNotMatch(values, /storageClass:\s*longhorn/);
+  assert.match(values, /storageClass:\s*local-path/);
   // One-time copy finished on 2026-10-26; prod keeps the flag off.
   assert.match(values, /migrateLegacyIndex: false/);
   assert.match(values, /accessMode: ReadWriteOnce/);
@@ -162,7 +180,7 @@ test('chart backup contract', (t) => {
   assert.match(backups, /name: quill-db-secret/);
   assert.match(backups, /key: postgres-password/);
   assert.doesNotMatch(backups, /sk_live_|postgres-password: [^{\s]/);
-  assert.match(searchDeploy, /search-data/);
+  assert.match(searchDeploy, /quill\.searchDataClaim/);
   assert.match(searchDeploy, /type: Recreate/);
   assert.match(searchDeploy, /image: \{\{ \.Values\.redis\.image \| quote \}\}/);
   assert.match(searchDeploy, /imagePullPolicy: \{\{ \.Values\.redis\.pullPolicy \| default "IfNotPresent" \}\}/);
@@ -193,17 +211,34 @@ test('chart backup contract', (t) => {
     ]) {
       assert.match(rendered.stdout, new RegExp(`name: ${job}`));
     }
+    // Each backup job must follow the pod that holds the volume it mounts.
+    // The search index is ReadWriteOnce and held by quill-search, so the search
+    // backup follows quill-search; the other three mount quill-api-data and
+    // follow quill-api. Anchoring on app=quill-api put the search backup on the
+    // node that did NOT hold the index (2026-11-26 01:45Z: nexus while the
+    // index was on sentry), where it hung in ContainerCreating for the full
+    // activeDeadlineSeconds and never updated lastSuccessfulTime.
+    const docs = rendered.stdout.split(/^---$/m);
+    const docFor = (name) => {
+      const doc = docs.find((d) => d.includes(`name: ${name}\n`));
+      assert.ok(doc, `rendered chart has no ${name} document`);
+      return doc;
+    };
+    const searchBackup = docFor('quill-backup-search');
     assert.match(
-      rendered.stdout,
-      /nodeAffinity:[\s\S]*?requiredDuringSchedulingIgnoredDuringExecution:[\s\S]*?key: kubernetes\.io\/hostname[\s\S]*?operator: In[\s\S]*?- "nexus"[\s\S]*?- "sentry"/,
+      searchBackup,
+      /podAffinity:[\s\S]*?requiredDuringSchedulingIgnoredDuringExecution:[\s\S]*?app: quill-search[\s\S]*?topologyKey: kubernetes\.io\/hostname/,
     );
+    assert.doesNotMatch(searchBackup, /app: quill-api/);
+    for (const job of ['quill-backup-sqlite', 'quill-backup-freshness', 'quill-backup-drill']) {
+      assert.match(
+        docFor(job),
+        /podAffinity:[\s\S]*?requiredDuringSchedulingIgnoredDuringExecution:[\s\S]*?app: quill-api[\s\S]*?topologyKey: kubernetes\.io\/hostname/,
+      );
+    }
     assert.doesNotMatch(
       rendered.stdout,
       /requiredDuringSchedulingIgnoredDuringExecution:[\s\S]*?kubernetes\.io\/hostname[\s\S]*?- "forge"/,
-    );
-    assert.match(
-      rendered.stdout,
-      /preferredDuringSchedulingIgnoredDuringExecution:[\s\S]*?weight: 100[\s\S]*?- "nexus"/,
     );
   }
 });

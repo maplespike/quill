@@ -1,10 +1,13 @@
 # Dependabot — automated dependency updates
 #
-# Minor and patch updates are grouped into ONE PR per ecosystem per run
-# (weekly for npm and github-actions, monthly for docker), which keeps the
-# single ARC runner from drowning in one-package PRs.
+# Minor and patch updates are grouped by risk shape (weekly for npm and
+# github-actions, monthly for docker), which keeps the single ARC runner from
+# drowning in one-package PRs without creating one 46-update blast radius.
+# Dependabot assigns an update to the first group it matches, so narrow groups
+# come first and broad groups repeat the narrow patterns as exclusions.
 # Major updates match no group (update-types excludes "major"), so Dependabot
-# opens them individually: Reverb decides majors one at a time.
+# opens them individually: Reverb decides majors one at a time. Related to
+# #1548 and the closed 46-update PR #1516.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -28,9 +31,85 @@ updates:
       - dependency-name: "@types/node"
         versions: [">=23.0.0"]
     groups:
-      npm-minor-patch:
+      npm-cloudflare-minor-patch:
+        patterns:
+          - "cloudflare"
+          - "wrangler"
+          - "@cloudflare/*"
+        update-types:
+          - "minor"
+          - "patch"
+      npm-observability-minor-patch:
+        patterns:
+          - "@opentelemetry/*"
+        update-types:
+          - "minor"
+          - "patch"
+      npm-portal-ui-minor-patch:
+        patterns:
+          - "@astrojs/*"
+          - "@radix-ui/*"
+          - "@scalar/*"
+          - "@tailwindcss/*"
+          - "@types/react"
+          - "@vitejs/*"
+          - "astro"
+          - "lucide-react"
+          - "react-hook-form"
+          - "sharp"
+          - "tailwind-merge"
+          - "tailwindcss"
+          - "vite"
+        update-types:
+          - "minor"
+          - "patch"
+      npm-runtime-minor-patch:
+        dependency-type: "production"
         patterns:
           - "*"
+        exclude-patterns:
+          - "cloudflare"
+          - "wrangler"
+          - "@cloudflare/*"
+          - "@opentelemetry/*"
+          - "@astrojs/*"
+          - "@radix-ui/*"
+          - "@scalar/*"
+          - "@tailwindcss/*"
+          - "@types/react"
+          - "@vitejs/*"
+          - "astro"
+          - "lucide-react"
+          - "react-hook-form"
+          - "sharp"
+          - "tailwind-merge"
+          - "tailwindcss"
+          - "vite"
+        update-types:
+          - "minor"
+          - "patch"
+      npm-dev-tooling-minor-patch:
+        dependency-type: "development"
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "cloudflare"
+          - "wrangler"
+          - "@cloudflare/*"
+          - "@opentelemetry/*"
+          - "@astrojs/*"
+          - "@radix-ui/*"
+          - "@scalar/*"
+          - "@tailwindcss/*"
+          - "@types/react"
+          - "@vitejs/*"
+          - "astro"
+          - "lucide-react"
+          - "react-hook-form"
+          - "sharp"
+          - "tailwind-merge"
+          - "tailwindcss"
+          - "vite"
         update-types:
           - "minor"
           - "patch"

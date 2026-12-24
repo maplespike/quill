@@ -193,7 +193,7 @@ const i18n = createI18n(lang);
       <div class="mt-16 grid grid-cols-1 gap-8 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">🔍 {i18n.t('verify.how.title')}</CardTitle>
+            <CardTitle className="text-base"><span class="font-mono text-xs text-muted-foreground" aria-hidden="true">[01]</span> {i18n.t('verify.how.title')}</CardTitle>
             <CardDescription>
               {i18n.t('verify.how.body')}
             </CardDescription>
@@ -201,7 +201,7 @@ const i18n = createI18n(lang);
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">⚙️ {i18n.t('verify.public.title')}</CardTitle>
+            <CardTitle className="text-base"><span class="font-mono text-xs text-muted-foreground" aria-hidden="true">[02]</span> {i18n.t('verify.public.title')}</CardTitle>
             <CardDescription>
               {i18n.t('verify.public.body')}
             </CardDescription>
@@ -226,7 +226,7 @@ const i18n = createI18n(lang);
       <!-- Verify your own data -->
       <Card className="mt-8">
         <CardHeader>
-          <CardTitle className="text-base">🧮 {i18n.t('verify.other.title')}</CardTitle>
+          <CardTitle className="text-base"><span class="font-mono text-xs text-muted-foreground" aria-hidden="true">[03]</span> {i18n.t('verify.other.title')}</CardTitle>
           <CardDescription>
             {i18n.t('verify.other.body')}
           </CardDescription>

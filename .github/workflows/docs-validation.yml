@@ -9,6 +9,9 @@ on:
       - "packages/*/README.md"
       - "docs/**/*.md"
       - "docs/metrics.json"
+      - "docs/claims.json"
+      - "scripts/check-readme-claims.mjs"
+      - "scripts/test-readme-claims.mjs"
   push:
     branches: [main, prod]
     paths:
@@ -17,6 +20,9 @@ on:
       - "packages/*/README.md"
       - "docs/**/*.md"
       - "docs/metrics.json"
+      - "docs/claims.json"
+      - "scripts/check-readme-claims.mjs"
+      - "scripts/test-readme-claims.mjs"
   workflow_dispatch:
 
 concurrency:
@@ -40,6 +46,12 @@ jobs:
       - name: ARC runner tools
         if: startsWith(runner.name, 'arc-')
         uses: ./.github/actions/arc-tools
+
+      # ── Check 0: README and README.fr claims ───────────────────
+      - name: "Check README and README.fr claims"
+        run: |
+          node scripts/check-readme-claims.mjs
+          node --test scripts/test-readme-claims.mjs
 
       # ── Check 1: Metadata coverage ──────────────────────────────
       - name: "Check last-reviewed metadata"
@@ -106,6 +118,7 @@ jobs:
           done
 
           # Security docs get stricter treatment
+          SECURITY_FAILED=0
           for f in packages/docs/**/owasp-*.md; do
             [ -f "$f" ] || continue
             TODO_COUNT=$(grep -ci "TODO\|FIXME" "$f" 2>/dev/null || true)
@@ -113,8 +126,13 @@ jobs:
             if [ "$TODO_COUNT" -gt 0 ]; then
               echo "❌ $f: $TODO_COUNT TODOs in security docs (target: 0)" >> $GITHUB_STEP_SUMMARY
               echo "::error::$f has $TODO_COUNT TODOs (security docs must have 0)"
+              SECURITY_FAILED=1
             fi
           done
+          if [ "$SECURITY_FAILED" -ne 0 ]; then
+            echo "::error::Security documentation contains TODO/FIXME markers — Docs Validation fails."
+            exit 1
+          fi
 
       # ── Check 3: Validate metrics alignment ────────────────────
       - name: "Check metrics.json claims"

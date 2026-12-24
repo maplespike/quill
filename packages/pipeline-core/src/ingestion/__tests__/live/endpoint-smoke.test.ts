@@ -63,12 +63,16 @@ describe('Live endpoint smoke tests', { skip: !shouldRun }, () => {
       noteEndpoint(url);
       try {
         const result = await probeEndpoint(url);
+        console.log(
+          `# probe-ok status=${result.status} latencyMs=${result.latencyMs} attempts=${result.attempts} url=${url} modules=${names.join(',')}`,
+        );
         assert.ok(
           result.status >= 200 && result.status < 500,
           `HTTP ${result.status} from ${url} (modules: ${names.join(', ')})`,
         );
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
+        console.log(`# probe-fail url=${url} modules=${names.join(',')} error=${message}`);
         throw new Error(`${message} (modules: ${names.join(', ')})`);
       }
     });

@@ -50,6 +50,7 @@ data:
 {{ .Files.Get "files/migrate-search-index.sh" | indent 4 }}
 {{- end }}
 {{- if $backups.enabled }}
+{{- if not (.Values.storageCutover | default dict).useLocalPathCopies }}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -62,10 +63,11 @@ metadata:
 spec:
   accessModes:
     - {{ $backups.accessMode | default "ReadWriteOnce" }}
-  storageClassName: {{ $backups.storageClass | default "longhorn" | quote }}
+  storageClassName: {{ $backups.storageClass | default "local-path" | quote }}
   resources:
     requests:
       storage: {{ $backups.storage | default "30Gi" | quote }}
+{{- end }}
 {{- if $sqlite }}
 ---
 apiVersion: batch/v1
@@ -78,6 +80,9 @@ metadata:
     component: backup
     store: sqlite
 spec:
+  {{- if $backups.suspend }}
+  suspend: true
+  {{- end }}
   schedule: {{ $backups.schedule | default "15 1 * * *" | quote }}
   timeZone: {{ $backups.timeZone | default "Etc/UTC" | quote }}
   concurrencyPolicy: Forbid
@@ -131,6 +136,10 @@ spec:
               value: /data/quill/maplespike.db
             - name: BACKUP_DIR
               value: /backups/sqlite
+            - name: SCRATCH_DIR
+              value: /scratch
+            - name: BACKUPS_MOUNT
+              value: /backups
             - name: BACKUP_LABEL
               value: maplespike
             - name: RETENTION_DAYS
@@ -148,16 +157,21 @@ spec:
               mountPath: /data/quill
             - name: backups
               mountPath: /backups
+            - name: scratch
+              mountPath: /scratch
             - name: scripts
               mountPath: /scripts
               readOnly: true
           volumes:
           - name: data
             persistentVolumeClaim:
-              claimName: {{ include "quill.fullname" . }}-api-data
+              claimName: {{ include "quill.apiDataClaim" . }}
           - name: backups
             persistentVolumeClaim:
-              claimName: {{ include "quill.fullname" . }}-backups
+              claimName: {{ include "quill.backupsClaim" . }}
+          - name: scratch
+            emptyDir:
+              sizeLimit: {{ $backups.scratchSizeLimit | default "8Gi" | quote }}
           - name: scripts
             configMap:
               name: {{ include "quill.fullname" . }}-backup-scripts
@@ -174,6 +188,9 @@ metadata:
     component: backup
     store: search
 spec:
+  {{- if $backups.suspend }}
+  suspend: true
+  {{- end }}
   schedule: {{ $backups.searchSchedule | default "45 1 * * *" | quote }}
   timeZone: {{ $backups.timeZone | default "Etc/UTC" | quote }}
   concurrencyPolicy: Forbid
@@ -205,14 +222,11 @@ spec:
             fsGroup: 1001
             seccompProfile:
               type: RuntimeDefault
-          {{- if .Values.api.storage.nodeName }}
-          nodeName: {{ .Values.api.storage.nodeName }}
-          {{- else if $backups.nodeName }}
+          {{/* the index volume is held by quill-search, so follow that pod */}}
+          {{- if $backups.nodeName }}
           nodeName: {{ $backups.nodeName }}
-          {{- else if and .Values.search .Values.search.nodeName }}
-          nodeName: {{ .Values.search.nodeName }}
           {{- else }}
-          {{- include "quill.nodeAffinity" (dict "affinityHosts" ($backups.affinityHosts | default $.Values.api.affinityHosts | default list) "preferredHost" ($backups.preferredHost | default $.Values.api.preferredHost | default "")) | nindent 10 }}
+          {{- include "quill.rwoSearchCoLocate" $ | nindent 10 }}
           {{- end }}
           containers:
           - name: search-backup
@@ -224,6 +238,10 @@ spec:
               value: /search/index
             - name: DEST_DIR
               value: /backups/search
+            - name: SCRATCH_DIR
+              value: /scratch
+            - name: BACKUPS_MOUNT
+              value: /backups
             - name: RETENTION_DAYS
               value: {{ $backups.retentionDays | default 14 | quote }}
             securityContext:
@@ -240,17 +258,22 @@ spec:
               readOnly: true
             - name: backups
               mountPath: /backups
+            - name: scratch
+              mountPath: /scratch
             - name: scripts
               mountPath: /scripts
               readOnly: true
           volumes:
           - name: index
             persistentVolumeClaim:
-              claimName: {{ include "quill.fullname" . }}-search-data
+              claimName: {{ include "quill.searchDataClaim" . }}
               readOnly: true
           - name: backups
             persistentVolumeClaim:
-              claimName: {{ include "quill.fullname" . }}-backups
+              claimName: {{ include "quill.backupsClaim" . }}
+          - name: scratch
+            emptyDir:
+              sizeLimit: {{ $backups.scratchSizeLimit | default "8Gi" | quote }}
           - name: scripts
             configMap:
               name: {{ include "quill.fullname" . }}-backup-scripts
@@ -267,6 +290,9 @@ metadata:
     component: backup
     store: postgres
 spec:
+  {{- if $backups.suspend }}
+  suspend: true
+  {{- end }}
   schedule: {{ $backups.postgresSchedule | default "15 1 * * *" | quote }}
   timeZone: {{ $backups.timeZone | default "Etc/UTC" | quote }}
   concurrencyPolicy: Forbid
@@ -353,7 +379,7 @@ spec:
           volumes:
           - name: backups
             persistentVolumeClaim:
-              claimName: {{ include "quill.fullname" . }}-backups
+              claimName: {{ include "quill.backupsClaim" . }}
           - name: scripts
             configMap:
               name: {{ include "quill.fullname" . }}-backup-scripts
@@ -370,6 +396,9 @@ metadata:
     component: backup
     store: freshness
 spec:
+  {{- if $backups.suspend }}
+  suspend: true
+  {{- end }}
   schedule: {{ $backups.freshnessSchedule | default "20 */6 * * *" | quote }}
   timeZone: {{ $backups.timeZone | default "Etc/UTC" | quote }}
   concurrencyPolicy: Forbid
@@ -409,7 +438,7 @@ spec:
           {{- else if $backups.nodeName }}
           nodeName: {{ $backups.nodeName }}
           {{- else }}
-          {{- include "quill.nodeAffinity" (dict "affinityHosts" ($backups.affinityHosts | default $.Values.api.affinityHosts | default list) "preferredHost" ($backups.preferredHost | default $.Values.api.preferredHost | default "")) | nindent 10 }}
+          {{- include "quill.rwoApiCoLocate" $ | nindent 10 }}
           {{- end }}
           containers:
           - name: freshness
@@ -450,7 +479,7 @@ spec:
           volumes:
           - name: backups
             persistentVolumeClaim:
-              claimName: {{ include "quill.fullname" . }}-backups
+              claimName: {{ include "quill.backupsClaim" . }}
               readOnly: true
           - name: scripts
             configMap:
@@ -467,6 +496,9 @@ metadata:
     component: backup
     store: drill
 spec:
+  {{- if $backups.suspend }}
+  suspend: true
+  {{- end }}
   schedule: {{ $backups.drillSchedule | default "30 3 * * 0" | quote }}
   timeZone: {{ $backups.timeZone | default "Etc/UTC" | quote }}
   concurrencyPolicy: Forbid
@@ -506,7 +538,7 @@ spec:
           {{- else if $backups.nodeName }}
           nodeName: {{ $backups.nodeName }}
           {{- else }}
-          {{- include "quill.nodeAffinity" (dict "affinityHosts" ($backups.affinityHosts | default $.Values.api.affinityHosts | default list) "preferredHost" ($backups.preferredHost | default $.Values.api.preferredHost | default "")) | nindent 10 }}
+          {{- include "quill.rwoApiCoLocate" $ | nindent 10 }}
           {{- end }}
           containers:
           - name: drill
@@ -544,10 +576,11 @@ spec:
           volumes:
           - name: backups
             persistentVolumeClaim:
-              claimName: {{ include "quill.fullname" . }}-backups
+              claimName: {{ include "quill.backupsClaim" . }}
               readOnly: true
           - name: scratch
-            emptyDir: {}
+            emptyDir:
+              sizeLimit: {{ $backups.scratchSizeLimit | default "8Gi" | quote }}
           - name: scripts
             configMap:
               name: {{ include "quill.fullname" . }}-backup-scripts

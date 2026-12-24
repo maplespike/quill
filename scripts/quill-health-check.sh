@@ -13,7 +13,7 @@
 # - a healthy run auto-closes the monitor's own stale issue
 set -euo pipefail
 
-REPO="reverb256/quill"
+REPO="maplespike/quill"
 TITLE="fix: Cluster Health Issues Detected"
 ISSUES=""
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
@@ -275,6 +275,7 @@ check_pod "monitoring" || true
 
 check_http "https://quill.maplespike.ca/" "Public portal" || true
 check_http "https://api.maplespike.ca/v1/health" "Public API" || true
+check_http "https://mcp.maplespike.ca/health" "Public MCP" || true
 check_auth_lane || true
 check_tier_boundary || true
 check_statcan_wds || true

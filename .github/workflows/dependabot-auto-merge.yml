@@ -97,12 +97,15 @@ jobs:
             exit 0
           fi
 
-          # Grouped minor+patch PRs from .github/dependabot.yml (#1215).
-          # Titles look like: "chore(deps): bump the npm-minor-patch group with N updates"
-          # (also docker-minor-patch / actions-minor-patch). Majors never join a
-          # group, so a group title is minor/patch by construction. Still refuse
-          # if the title also says major/breaking (caught above).
-          if echo "$PR_TITLE" | grep -qiE "the (npm|docker|actions)-minor-patch group"; then
+          # Grouped minor+patch PRs from .github/dependabot.yml. The #1215
+          # trio (npm/docker/actions-minor-patch groups; titles look like
+          # "chore(deps): bump the npm-minor-patch group with N updates")
+          # plus the #1548 split npm families: npm-(cloudflare|
+          # observability|portal-ui|runtime|dev-tooling)-minor-patch groups.
+          # Majors never join a group, so a group title is minor/patch by
+          # construction. Still refuse if the title also says major/breaking
+          # (caught above).
+          if echo "$PR_TITLE" | grep -qiE "the (npm|docker|actions)-minor-patch group|npm-(cloudflare|observability|portal-ui|runtime|dev-tooling)-minor-patch group"; then
             echo "safe=true" >> $GITHUB_OUTPUT
             echo "reason=Grouped minor+patch Dependabot update (#1215)" >> $GITHUB_OUTPUT
             exit 0

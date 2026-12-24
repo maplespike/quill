@@ -19,8 +19,8 @@ const features: { title: Bi; description: Bi; icon: string }[] = [
   {
     title: { en: `${statsData.modules} Data Modules`, fr: `${statsData.modules} modules de données` },
     description: {
-      en: `Access all ${statsData.modules} Canadian federal, provincial, territorial, and municipal government data sources through a single API.`,
-      fr: `Accédez aux ${statsData.modules} sources de données gouvernementales canadiennes — fédérales, provinciales, territoriales et municipales — via une seule API.`,
+      en: `Browse the catalog of all ${statsData.modules} modules free. Full data queries across them are on Pro.`,
+      fr: `Parcourez gratuitement le catalogue des ${statsData.modules} modules. Les requêtes complètes sont offertes avec Pro.`,
     },
     icon: "database",
   },
@@ -35,8 +35,8 @@ const features: { title: Bi; description: Bi; icon: string }[] = [
   {
     title: { en: `${statsData.tools} MCP Tools`, fr: `${statsData.tools} outils MCP` },
     description: {
-      en: "Model Context Protocol tools for AI agents — committees, lobbying, court decisions, and more.",
-      fr: "Outils du protocole de contexte de modèle pour les agents IA — comités, lobbyisme, décisions judiciaires, et plus.",
+      en: "Model Context Protocol tools for AI agents. Discovery tools are free; the full set is on Pro.",
+      fr: "Outils du protocole de contexte de modèle pour les agents IA. Les outils de découverte sont gratuits; l'ensemble complet est offert avec Pro.",
     },
     icon: "cpu",
   },
@@ -101,7 +101,8 @@ const planCards: { name: Bi; desc: Bi; price: string; features: Bi[]; badge?: Bi
     features: [
       callsBi(freePlan),
       rateBi(freePlan),
-      { en: "Basic data access", fr: "Accès de base aux données" },
+      { en: "Discovery and metadata only", fr: "Découverte et métadonnées seulement" },
+      { en: "No credit card required", fr: "Aucune carte de crédit requise" },
     ],
     href: "#signup-form",
     cta: { en: "Get your API key", fr: "Obtenez votre clé API" },
@@ -175,7 +176,7 @@ const planCards: { name: Bi; desc: Bi; price: string; features: Bi[]; badge?: Bi
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 max-w-5xl mx-auto">
         <!-- Left: Features -->
         <div>
-          <h2 class="text-2xl font-bold tracking-tight mb-8">{t("Everything you get", "Tout ce que vous obtenez")}</h2>
+          <h2 class="text-2xl font-bold tracking-tight mb-8">{t("What Quill covers", "Ce que Quill couvre")}</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {features.map((feature) => (
               <Card key={feature.title.en} className="card-hover border-border/60">
@@ -235,7 +236,7 @@ const planCards: { name: Bi; desc: Bi; price: string; features: Bi[]; badge?: Bi
               <CardDescription>{tb(card.desc)}</CardDescription>
               <p class="text-3xl font-bold mt-4">
                 {card.price}
-                <span class="text-sm font-normal text-muted-foreground">{t("/month", "/mois")}</span>
+                <span class="text-sm font-normal text-muted-foreground">{card.price === "Custom" ? "" : t(" CAD/month", " $ CA/mois")}</span>
               </p>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -261,8 +262,8 @@ const planCards: { name: Bi; desc: Bi; price: string; features: Bi[]; badge?: Bi
       </div>
       <p class="text-center text-sm text-muted-foreground mt-8">
         {t(
-          "All plans include OpenAPI and SDK access. Citation and SHA-256 integrity metadata are available where supplied by the endpoint.",
-          "Tous les forfaits incluent l'accès à OpenAPI et aux SDK. Les métadonnées de citation et d'intégrité SHA-256 sont disponibles lorsqu'elles sont fournies par le point de terminaison.",
+          "Prices are in Canadian dollars. Free is discovery and metadata only: catalog, citations, compliance, and public releases, with no credit card required. Full data queries and the full MCP tool set need Pro. SDKs are on Pro. Citation and SHA-256 integrity metadata are available where supplied by the endpoint.",
+          "Les prix sont en dollars canadiens. Le forfait gratuit couvre la découverte et les métadonnées seulement : catalogue, citations, conformité et publications publiques, sans carte de crédit. Les requêtes complètes et l'ensemble complet des outils MCP exigent Pro. Les SDK sont offerts avec Pro. Les métadonnées de citation et d'intégrité SHA-256 sont disponibles lorsqu'elles sont fournies par le point de terminaison.",
         )}
       </p>
     </div>
