@@ -97,6 +97,98 @@ const rateLimits = [
   { plan: { en: "Enterprise", fr: "Entreprise" }, perSec: "Custom", perMonth: "Custom", overage: { en: "Negotiated", fr: "Négocié" } },
 ];
 
+// FAQPage + HowTo structured data for this page. Every answer is grounded in
+// the sections above (quickstart, authentication, rate-limits) or in llms.txt;
+// counts come from stats.json / tools.json (single source). The /fr/docs mirror
+// renders the fr strings through tb().
+const faqItems: { q: Bi; a: Bi }[] = [
+  {
+    q: { en: "What is Quill?", fr: "Qu'est-ce que Quill ?" },
+    a: {
+      en: `Quill connects Canadian public-sector sources to research and AI tools: ${statsData.modules} data modules and ${statsData.tools} MCP tools over REST and MCP, with source metadata and SHA-256 record hashes where available.`,
+      fr: `Quill relie les sources du secteur public canadien aux outils de recherche et d'IA : ${statsData.modules} modules de données et ${statsData.tools} outils MCP en REST et MCP, avec les métadonnées de source et les hachages SHA-256 lorsqu'ils sont disponibles.`,
+    },
+  },
+  {
+    q: { en: "How do I get an API key and authenticate?", fr: "Comment obtenir une clé API et s'authentifier ?" },
+    a: {
+      en: `Create a free API key from the signup page — no credit card required. Send it in the X-API-Key header, for example: curl -H "X-API-Key: ***" https://api.maplespike.ca/v1/health. OAuth (GitHub, Google, OIDC), Web3 wallet (SIWE), and passkey/FIDO2 sign-in issue the same JWT.`,
+      fr: `Créez une clé API gratuite sur la page d'inscription — sans carte de crédit. Envoyez-la dans l'en-tête X-API-Key, par exemple : curl -H "X-API-Key: ***" https://api.maplespike.ca/v1/health. L'OAuth (GitHub, Google, OIDC), le portefeuille Web3 (SIWE) et la connexion par clé de sécurité FIDO2 émettent le même JWT.`,
+    },
+  },
+  {
+    q: { en: "What does the free tier include?", fr: "Que comprend le forfait gratuit ?" },
+    a: {
+      en: "The free key allows 1,000 calls/month at 2 requests/second. It covers discovery and metadata only — catalog, citations, compliance, and public releases. Full data queries and the full MCP tool set need Pro.",
+      fr: "La clé gratuite permet 1 000 appels/mois à 2 requêtes/seconde. Elle couvre la découverte et les métadonnées seulement — catalogue, citations, conformité et publications publiques. Les requêtes complètes et l'ensemble complet des outils MCP exigent Pro.",
+    },
+  },
+  {
+    q: { en: "What does the Pro tier cost and include?", fr: "Que coûte et que comprend le forfait Pro ?" },
+    a: {
+      en: "Pro is $50 CAD/month on the pricing page. It unlocks full data queries and the full MCP tool set at 25 requests/second and 50,000 calls/month, with $1 per 1,000 calls overage (planned). SDK access is on Pro.",
+      fr: "Pro coûte 50 $ CAD/mois sur la page des tarifs. Il débloque les requêtes complètes et l'ensemble complet des outils MCP à 25 requêtes/seconde et 50 000 appels/mois, avec un dépassement de 1 $ par 1 000 appels (prévu). L'accès aux SDK est offert avec Pro.",
+    },
+  },
+  {
+    q: { en: "What is the MCP endpoint?", fr: "Quel est le point de terminaison MCP ?" },
+    a: {
+      en: `The Quill MCP server is at https://mcp.maplespike.ca/sse (${statsData.tools} tools). You can also run Quill locally over stdio with npx @maplespike/mcp and a QUILL_API_KEY, as the setup wizard on this page generates.`,
+      fr: `Le serveur MCP de Quill est à https://mcp.maplespike.ca/sse (${statsData.tools} outils). Vous pouvez aussi exécuter Quill en local via stdio avec npx @maplespike/mcp et une QUILL_API_KEY, comme le génère l'assistant de configuration de cette page.`,
+    },
+  },
+];
+
+const faqPageSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqItems.map((f) => ({
+    "@type": "Question",
+    name: tb(f.q),
+    acceptedAnswer: { "@type": "Answer", text: tb(f.a) },
+  })),
+};
+
+const howToItems: { name: Bi; text: Bi }[] = [
+  {
+    name: { en: "Get a free API key", fr: "Obtenez une clé API gratuite" },
+    text: {
+      en: "Sign up at https://quill.maplespike.ca/signup. No credit card required — the free key allows 1,000 discovery and metadata calls/month.",
+      fr: "Inscrivez-vous sur https://quill.maplespike.ca/signup. Sans carte de crédit — la clé gratuite permet 1 000 appels de découverte et de métadonnées par mois.",
+    },
+  },
+  {
+    name: { en: "Call the search endpoint", fr: "Appelez le point de terminaison de recherche" },
+    text: {
+      en: "Send a GET request to https://api.maplespike.ca/v1/gov/search with your key in the X-API-Key header and parameters such as q=housing, jurisdiction=federal, and limit=2. The 30-second quickstart on this page shows the exact curl command.",
+      fr: "Envoyez une requête GET à https://api.maplespike.ca/v1/gov/search avec votre clé dans l'en-tête X-API-Key et des paramètres tels que q=housing, jurisdiction=federal et limit=2. Le démarrage rapide en 30 secondes de cette page montre la commande curl exacte.",
+    },
+  },
+  {
+    name: { en: "Read the citation envelope", fr: "Lisez l'enveloppe de citation" },
+    text: {
+      en: "The response carries success, data, and a citation block with source_name, source_url, data_hash (SHA-256), and license fields. Compare the hash against the source content to check integrity.",
+      fr: "La réponse comprend success, data et un bloc citation avec source_name, source_url, data_hash (SHA-256) et license. Comparez le hachage au contenu source pour contrôler son intégrité.",
+    },
+  },
+];
+
+const howToSchema = {
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  name: t("Make your first Quill API call", "Effectuez votre premier appel à l'API Quill"),
+  description: t(
+    "Get an API key, make your first call, and see the citation contract — in under 5 minutes.",
+    "Obtenez une clé API, effectuez votre premier appel et découvrez le contrat de citation — en moins de 5 minutes.",
+  ),
+  step: howToItems.map((s, i) => ({
+    "@type": "HowToStep",
+    position: i + 1,
+    name: tb(s.name),
+    text: tb(s.text),
+  })),
+};
+
 const errorCodes = [
   { code: "auth_invalid", status: "401", retry: { en: "No", fr: "Non" }, meaning: { en: "Fix API key or JWT", fr: "Corriger la clé API ou le JWT" } },
   { code: "rate_limited", status: "429", retry: { en: "Yes", fr: "Oui" }, meaning: { en: "Respect Retry-After header", fr: "Respecter l'en-tête Retry-After" } },
@@ -112,6 +204,10 @@ const errorCodes = [
             "Documentation de l'API Quill — démarrage rapide, référence REST, configuration MCP et utilisation des SDK. Les conditions varient selon l'éditeur et le jeu de données.",
 )} ogImage="/og-image-docs.png" lang={lang}>
   <div class="docs-layout page-width">
+    <!-- FAQPage + HowTo structured data (#788 follow-up): answer-engine
+         coverage for the docs page, alongside the site-wide block in BaseLayout. -->
+    <script type="application/ld+json" set:html={JSON.stringify(faqPageSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(howToSchema)} />
     <!-- Sidebar -->
     <aside class="docs-sidebar hidden lg:block" aria-label={t('Documentation sections', 'Sections de la documentation')}>
       <div class="p-4">
