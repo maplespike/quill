@@ -54,12 +54,35 @@ public samples. Health card checks are format only. Nothing here is priced or
 sellable. A redactor that misses is worse than one that over-redacts; recall on
 real documents is unmeasured.
 
-## Licence notes
+## Licence
 
-This code: licence decision pending (AGPL-3.0-only under MapleSpike, or
-Apache-2.0 if box reuse matters more; legal posture call, flagged not made).
-Intended backends: Presidio MIT, GLiNER Apache-2.0. No third-party code or
-weights are vendored in this proof. Research notes, not legal advice.
+Redact-CA, the library in this directory, is licensed under Apache-2.0.
+See LICENSE and NOTICE in this directory. The Quill service that may embed
+it remains AGPL-3.0-only; licence by layer, libraries permissive, services
+AGPL. Intended backends: Presidio MIT, GLiNER Apache-2.0. No third-party
+code or weights are vendored in this proof. Research notes, not legal advice.
+
+## Licence (français)
+
+Redact-CA, la bibliothèque dans ce répertoire, est sous licence Apache-2.0.
+Voir LICENSE et NOTICE dans ce répertoire. Le service Quill qui peut
+l'intégrer demeure sous AGPL-3.0-only; licence par couche, bibliothèques
+permissives, services AGPL. Dorsales prévues : Presidio MIT, GLiNER
+Apache-2.0. Aucun code ni poids tiers n'est inclus dans cette preuve.
+Notes de recherche, pas un avis juridique.
+
+## Résumé en français
+
+Rédaction canadienne des renseignements personnels, couche déterministe
+d'abord. Règles d'abord, classificateur ensuite, grand modèle en dernier.
+Validateurs : NAS avec contrôle de Luhn, code postal selon Postes Canada,
+téléphone NANP, numéro d'entreprise de l'ARC, carte de crédit avec Luhn,
+courriel, IPv4, date de naissance avec contexte explicite en anglais ou en
+français, formats de cartes d'assurance maladie provinciaux publics.
+Preuve initiale, pas un produit : corpus synthétique de 152 documents,
+précision et rappel de 1,0 sauf la précision IP en anglais à 0,9375,
+noms et adresses heuristiques seulement, rappel réel non mesuré.
+Rien ici n'est tarifé ni vendable.
 
 ## Model card
 
