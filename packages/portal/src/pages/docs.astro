@@ -112,15 +112,15 @@ const faqItems: { q: Bi; a: Bi }[] = [
   {
     q: { en: "How do I get an API key and authenticate?", fr: "Comment obtenir une clé API et s'authentifier ?" },
     a: {
-      en: `Create a free API key from the signup page — no credit card required. Send it in the X-API-Key header, for example: curl -H "X-API-Key: ***" https://api.maplespike.ca/v1/health. OAuth (GitHub, Google, OIDC), Web3 wallet (SIWE), and passkey/FIDO2 sign-in issue the same JWT.`,
-      fr: `Créez une clé API gratuite sur la page d'inscription — sans carte de crédit. Envoyez-la dans l'en-tête X-API-Key, par exemple : curl -H "X-API-Key: ***" https://api.maplespike.ca/v1/health. L'OAuth (GitHub, Google, OIDC), le portefeuille Web3 (SIWE) et la connexion par clé de sécurité FIDO2 émettent le même JWT.`,
+      en: `Create a free API key from the signup page, no credit card required. Send it in the X-API-Key header, for example: curl -H "X-API-Key: ***" https://api.maplespike.ca/v1/health. OAuth (GitHub, Google, OIDC), Web3 wallet (SIWE), and passkey/FIDO2 sign-in issue the same JWT.`,
+      fr: `Créez une clé API gratuite sur la page d'inscription, sans carte de crédit. Envoyez-la dans l'en-tête X-API-Key, par exemple : curl -H "X-API-Key: ***" https://api.maplespike.ca/v1/health. L'OAuth (GitHub, Google, OIDC), le portefeuille Web3 (SIWE) et la connexion par clé de sécurité FIDO2 émettent le même JWT.`,
     },
   },
   {
     q: { en: "What does the free tier include?", fr: "Que comprend le forfait gratuit ?" },
     a: {
-      en: "The free key allows 1,000 calls/month at 2 requests/second. It covers discovery and metadata only — catalog, citations, compliance, and public releases. Full data queries and the full MCP tool set need Pro.",
-      fr: "La clé gratuite permet 1 000 appels/mois à 2 requêtes/seconde. Elle couvre la découverte et les métadonnées seulement — catalogue, citations, conformité et publications publiques. Les requêtes complètes et l'ensemble complet des outils MCP exigent Pro.",
+      en: "The free key allows 1,000 calls/month at 2 requests/second. It covers discovery and metadata only: catalog, citations, compliance, and public releases. Full data queries and the full MCP tool set need Pro.",
+      fr: "La clé gratuite permet 1 000 appels/mois à 2 requêtes/seconde. Elle couvre la découverte et les métadonnées seulement : catalogue, citations, conformité et publications publiques. Les requêtes complètes et l'ensemble complet des outils MCP exigent Pro.",
     },
   },
   {
@@ -153,8 +153,8 @@ const howToItems: { name: Bi; text: Bi }[] = [
   {
     name: { en: "Get a free API key", fr: "Obtenez une clé API gratuite" },
     text: {
-      en: "Sign up at https://quill.maplespike.ca/signup. No credit card required — the free key allows 1,000 discovery and metadata calls/month.",
-      fr: "Inscrivez-vous sur https://quill.maplespike.ca/signup. Sans carte de crédit — la clé gratuite permet 1 000 appels de découverte et de métadonnées par mois.",
+      en: "Sign up at https://quill.maplespike.ca/signup. No credit card required, the free key allows 1,000 discovery and metadata calls/month.",
+      fr: "Inscrivez-vous sur https://quill.maplespike.ca/signup. Sans carte de crédit, la clé gratuite permet 1 000 appels de découverte et de métadonnées par mois.",
     },
   },
   {
@@ -178,8 +178,8 @@ const howToSchema = {
   "@type": "HowTo",
   name: t("Make your first Quill API call", "Effectuez votre premier appel à l'API Quill"),
   description: t(
-    "Get an API key, make your first call, and see the citation contract — in under 5 minutes.",
-    "Obtenez une clé API, effectuez votre premier appel et découvrez le contrat de citation — en moins de 5 minutes.",
+    "Get an API key, make your first call, and see the citation contract in under 5 minutes.",
+    "Obtenez une clé API, effectuez votre premier appel et découvrez le contrat de citation en moins de 5 minutes.",
   ),
   step: howToItems.map((s, i) => ({
     "@type": "HowToStep",
