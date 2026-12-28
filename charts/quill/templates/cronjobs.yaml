@@ -14,6 +14,7 @@
 {{- if .Values.ingestion.enabled }}
 {{- $sqlite := and .Values.api.storage (eq (.Values.api.env.QUILL_STORAGE | default "memory") "sqlite") }}
 {{- range $name, $schedule := .Values.ingestion.schedules }}
+{{- $pipelineSuspend := or $.Values.ingestion.suspend (has $name ($.Values.ingestion.suspendPipelines | default list)) }}
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -25,7 +26,7 @@ metadata:
     component: ingestion
     pipeline: {{ $name }}
 spec:
-  {{- if $.Values.ingestion.suspend }}
+  {{- if $pipelineSuspend }}
   suspend: true
   {{- end }}
   schedule: "{{ $schedule }}"

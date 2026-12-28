@@ -100,6 +100,10 @@ ingestion:
   # ingest CronJob instead of relying on a kubectl patch, which selfHeal would
   # revert. Default false, so an ordinary render is unchanged.
   suspend: false
+  # Per-pipeline freeze list, in addition to the global switch above. Used to
+  # codify a partial freeze when the live CronJobs carry legacy manual suspend
+  # fields; empty by default.
+  suspendPipelines: []
   # Node holding the api pod's SQLite volume (RWO PVC) when QUILL_STORAGE=sqlite.
   nodeName: ""
   activeDeadlineSeconds: 1800
