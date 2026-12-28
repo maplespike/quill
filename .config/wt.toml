@@ -1,0 +1,10 @@
+# Worktrunk project hooks (.config/wt.toml) — shared by every checkout.
+# Docs: https://worktrunk.dev/hook/
+#
+# post-start runs in the background after `wt switch --create`.
+# copy-ignored copies gitignored files (node_modules, dist, .turbo) from the
+# primary worktree with copy-on-write reflinks, so a new worktree does not need
+# a cold `pnpm install`. Run `pnpm install --frozen-lockfile` yourself when
+# package.json moved and the copied tree is stale.
+[post-start]
+copy-ignored = "wt step copy-ignored"
