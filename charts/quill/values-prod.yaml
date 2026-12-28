@@ -253,6 +253,13 @@ secrets:
   stripePublishableKey: ''
 ingestion:
   enabled: true
+  # Legacy heavy pipelines still suspended in live since 2026-11-04/05 during
+  # the storage work. Declared explicitly now so ArgoCD owns the fields; review
+  # before resuming (corporate has the 512Mi cap noted below).
+  suspendPipelines:
+    - corporate
+    - gazette
+    - influence
   # Prefer rwoApiCoLocate (template) over nodeName; leave empty.
   nodeName: ""
   affinityHosts: *quillHeavyHosts
