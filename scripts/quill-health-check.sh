@@ -24,9 +24,18 @@ TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 # comparison filed a false p1 the moment zephyr was cordoned (issue #888,
 # 2026-09-22).
 check_nodes() {
-  local bad
-  bad=$(kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' 2>/dev/null \
-    | awk '$2 != "True" {print $1 " (NotReady)"}' || true)
+  local out bad
+  # A failed kubectl call is a witness failure, not a node verdict. The
+  # arc-maplespike runner mounts no service account token
+  # (automountServiceAccountToken: false in the runner template), so every
+  # kubectl probe in this workflow fails until a scoped read identity is
+  # granted to a dedicated lane. Discarding stderr turned that into silent
+  # "healthy" here and false "unreachable pods" below (#1581).
+  if ! out=$(kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' 2>&1); then
+    ISSUES="${ISSUES}Cluster API unreachable from health monitor while listing nodes: $(printf '%s' "$out" | head -1) (monitor witness failure, node state unknown)\n"
+    return 0
+  fi
+  bad=$(printf '%s\n' "$out" | awk 'NF && $2 != "True" {print $1 " (NotReady)"}')
   if [ -n "$bad" ]; then
     ISSUES="${ISSUES}Nodes not Ready: $bad\n"
   fi
@@ -35,7 +44,11 @@ check_nodes() {
 check_pod() {
   local ns="$1"
   local pod_status
-  pod_status=$(kubectl get pods -n "$ns" --no-headers 2>/dev/null || echo "unreachable")
+  if ! pod_status=$(kubectl get pods -n "$ns" --no-headers 2>&1); then
+    ISSUES="${ISSUES}Cluster API unreachable from health monitor while listing pods in $ns: $(printf '%s' "$pod_status" | head -1) (monitor witness failure, pod state unknown)
+"
+    return 0
+  fi
   if [ -n "$pod_status" ] && echo "$pod_status" | grep -vq "Running\|Completed"; then
     local bad
     bad=$(echo "$pod_status" | grep -v "Running\|Completed" | awk '{print $1, $3}' | head -5)
@@ -178,15 +191,26 @@ check_ingestion() {
   # scheduled (lastScheduleTime unset) is not yet due, so it cannot be "not
   # completing" — flagging it would be a false positive for up to one full
   # period after the chart ships (6h for `0 */6 * * *`).
-  local cjs
-  # QUILL_HEALTH_CRONJOBS is a test seam (one "name lastScheduleTime" line
-  # per CronJob). Unset, the probe reads the live namespace.
+  local cjs="" query_error=""
+  # QUILL_HEALTH_CRONJOBS is a test seam (one "name lastScheduleTime
+  # [suspended]" line per CronJob; QUILL_HEALTH_CRONJOBS_ERROR simulates a
+  # failed kubectl query). Unset, the probe reads the live namespace.
+  # Pipe separators in the live jsonpath keep an unset lastScheduleTime
+  # from shifting the suspend field into its place.
   if [ -n "${QUILL_HEALTH_CRONJOBS+x}" ]; then
     cjs=$QUILL_HEALTH_CRONJOBS
-  else
-    cjs=$(kubectl -n maplespike get cronjobs -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.lastScheduleTime}{"\n"}{end}' 2>/dev/null || true)
+    query_error=${QUILL_HEALTH_CRONJOBS_ERROR:-}
+  elif ! cjs=$(kubectl -n maplespike get cronjobs -o jsonpath='{range .items[*]}{.metadata.name}{"|"}{.status.lastScheduleTime}{"|"}{.spec.suspend}{"\n"}{end}' 2>&1); then
+    query_error=$cjs
+    cjs=""
   fi
-  if [ -z "$cjs" ]; then
+  if [ -n "$query_error" ]; then
+    # Witness failure, not proof of absence: on 2026-12-29 this branch
+    # claimed "no data is being ingested" while /v1/ingest/status showed
+    # ngo-rss finishing minutes earlier and realtime ingesting 234
+    # records (#1581). Report the unknown, then still probe the run log.
+    ISSUES="${ISSUES}Cluster API unreachable from health monitor while listing ingestion CronJobs: $(printf '%s' "$query_error" | head -1) (monitor witness failure, CronJob presence unknown, gate A1-INGEST)\n"
+  elif [ -z "$cjs" ]; then
     ISSUES="${ISSUES}No ingestion CronJobs in namespace maplespike — no data is being ingested (gate A1-INGEST)\n"
     return 0
   fi
@@ -219,9 +243,21 @@ check_ingestion() {
   local stale
   stale=$(printf '%s' "$flat" | sed -n 's/.*"stalePipelines":\[\([^]]*\)\].*/\1/p')
 
-  local name pipeline last saw_ingest=0
-  while read -r name last; do
-    [ -n "$name" ] || continue
+  # Without a CronJob list the monitor cannot tell an intentionally
+  # suspended pipeline from a stopped one, so the stale and never-ran
+  # verdicts below stay silent in that case; the witness failure above
+  # is the finding.
+  if [ -n "$query_error" ]; then
+    return 0
+  fi
+
+  local name pipeline last suspended line saw_ingest=0
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    case "$line" in
+      *'|'*) IFS='|' read -r name last suspended <<<"$line" ;;
+      *) read -r name last suspended <<<"$line" ;;
+    esac
     # Ingest CronJobs are named quill-ingest-<pipeline>. Backup jobs
     # (quill-backup-sqlite, quill-backup-search, quill-backup-freshness,
     # quill-backup-postgres, quill-backup-drill) and the engine sweep
@@ -233,6 +269,13 @@ check_ingestion() {
     esac
     saw_ingest=1
     pipeline=${name##*-ingest-}
+    # Intentionally suspended pipelines (corporate, gazette, influence
+    # since 2026-11-04/05, declared in values-prod by #1596) are stale by
+    # design. Flagging them keeps this issue open forever and buries a
+    # real stop. Resuming one is an operator decision, not a health event.
+    if [ "$suspended" = "true" ]; then
+      continue
+    fi
     # Never scheduled yet → not due → nothing to report.
     [ -n "$last" ] || continue
     case "$flat" in
@@ -298,9 +341,10 @@ $ISSUES
 \`\`\`
 
 ### Next Steps
+- Evidence first, no blind restart: read the finding above. A "monitor witness failure" means the health monitor itself could not query the cluster, so pod and CronJob state are unknown, not down.
 - Nodes: \`kubectl describe node <name>\`
 - Pods: \`kubectl -n <ns> describe pod <name>\`; logs: \`kubectl -n <ns> logs <pod>\`
-- quill stack restart: \`kubectl rollout restart deployment -n maplespike --all\`
+- Ingestion freshness without cluster access: \`GET https://api.maplespike.ca/v1/ingest/status\`
 - Cluster apps are GitOps (ArgoCD, \`reverb256/media-k8s\` helm/apps) — \`kubectl get app -n argocd\`
 
 ---
