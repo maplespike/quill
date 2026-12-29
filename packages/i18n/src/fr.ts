@@ -43,6 +43,7 @@ export const fr: Partial<TranslationMap> = {
   'footer.documentation': 'Documentation',
   'footer.company': 'Entreprise',
   'footer.legal': 'Mentions légales',
+  'footer.listed_on': 'Répertorié sur',
 
   // Language switcher
   'lang.switch': 'Langue',
