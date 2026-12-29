@@ -7,9 +7,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT="$ROOT/scripts/quill-health-check.sh"
 
+ERROR_SEAM=""
 run() {
-  # $1 cronjob lines, $2 ingest status body
+  # $1 cronjob lines, $2 ingest status body; ERROR_SEAM simulates a
+  # failed kubectl CronJob query.
   QUILL_HEALTH_CRONJOBS="$1" QUILL_HEALTH_INGEST_BODY="$2" \
+    QUILL_HEALTH_CRONJOBS_ERROR="$ERROR_SEAM" \
     bash "$SCRIPT" --ingestion-only
 }
 
@@ -80,5 +83,27 @@ assert_issue "a stale ingest feed still fails" \
   '{"status":"ok","pipelines":[{"pipeline":"committees"}],"stalePipelines":["committees"]}' \
   "Ingest pipeline 'committees' is stale" \
   "engine-sweep|never reported a run"
+
+# Intentionally suspended pipelines are stale by design (#1596 declared
+# corporate, gazette and influence suspended in values-prod). They must
+# not keep the health issue open, in either separator format.
+assert_ok "a suspended stale pipeline is not a health event" \
+  $'quill-ingest-committees 2026-11-09T00:00:00Z false\nquill-ingest-corporate 2026-11-05T07:00:00Z true\n' \
+  '{"status":"stale","pipelines":[{"pipeline":"committees"},{"pipeline":"corporate"}],"stalePipelines":["corporate"]}'
+
+assert_ok "a suspended pipeline with no schedule yet is not a health event" \
+  $'quill-ingest-committees|2026-11-09T00:00:00Z|false\nquill-ingest-gazette||true\n' \
+  '{"status":"stale","pipelines":[{"pipeline":"committees"},{"pipeline":"gazette"}],"stalePipelines":["gazette"]}'
+
+# A failed kubectl query is a witness failure. It must never be reported
+# as missing CronJobs or stopped ingestion, and the stale list must not
+# be judged without knowing which pipelines are suspended (#1581).
+ERROR_SEAM="error: You must be logged in to the server (Unauthorized)"
+assert_issue "kubectl failure is a witness failure, not missing ingestion" \
+  "" \
+  '{"status":"stale","pipelines":[{"pipeline":"corporate"}],"stalePipelines":["corporate"]}' \
+  "Cluster API unreachable from health monitor" \
+  "No ingestion CronJobs|no data is being ingested|is stale|never reported a run"
+ERROR_SEAM=""
 
 echo "ingest filter: ok"
