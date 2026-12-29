@@ -183,7 +183,7 @@ class QuillHandler(SimpleHTTPRequestHandler):
         "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com https://plausible.io https://js.stripe.com; "
         "style-src 'self' 'unsafe-inline'; "
         "font-src 'self'; "
-        "img-src 'self' data: blob: https://*.stripe.com; "
+        "img-src 'self' data: blob: https://*.stripe.com https://serverdex.io https://glama.ai https://mcptoplist.com; "
         "connect-src 'self' https://*.maplespike.ca https://*.quill.maplespike.ca https://cloudflareinsights.com https://plausible.io https://api.stripe.com; "
         "frame-src 'self' https://js.stripe.com https://hooks.stripe.com; "
         "media-src 'self' data: blob:; worker-src 'self' blob:; "
