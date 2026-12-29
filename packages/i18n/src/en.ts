@@ -43,6 +43,7 @@ export const en: TranslationMap = {
   'footer.documentation': 'Documentation',
   'footer.company': 'Company',
   'footer.legal': 'Legal',
+  'footer.listed_on': 'Listed on',
 
   // Language switcher
   'lang.switch': 'Language',

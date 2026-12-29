@@ -39,6 +39,7 @@ export type TranslationKeys =
   | 'footer.tagline' | 'footer.privacy' | 'footer.terms'
   | 'footer.contact' | 'footer.github' | 'footer.status'
   | 'footer.documentation' | 'footer.company' | 'footer.legal'
+  | 'footer.listed_on'
 
   // Language switcher
   | 'lang.switch' | 'lang.en' | 'lang.fr'
