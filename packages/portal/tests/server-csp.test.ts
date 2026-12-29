@@ -134,6 +134,18 @@ describe('the three portal CSP copies are one policy', () => {
     expect(directive(csp, 'script-src')).toContain("'unsafe-inline'");
   });
 
+  test('img-src allows only the exact directory badge origins the footer uses', () => {
+    for (const [name, parsed] of copies) {
+      const imgSrc = parsed.get('img-src') ?? [];
+      expect(imgSrc, name).toContain('https://serverdex.io');
+      expect(imgSrc, name).toContain('https://glama.ai');
+      expect(imgSrc, name).toContain('https://mcptoplist.com');
+      expect(imgSrc, name).not.toContain('https://*.serverdex.io');
+      expect(imgSrc, name).not.toContain('https://*.glama.ai');
+      expect(imgSrc, name).not.toContain('https://*.mcptoplist.com');
+    }
+  });
+
   test('no copy allows a host nothing in the portal uses', () => {
     for (const [name, parsed] of copies) {
       const flat = [...parsed.values()].flat().join(' ');
