@@ -34,6 +34,67 @@ const {
 } = Astro.props;
 
 const i18n = createI18n(lang);
+
+// Directory listings shown in the footer. Data-driven so a listing can be
+// added or dropped in one place. Badge entries reserve a fixed box
+// (width x height) so the footer does not shift while badge images load.
+// badgeDark is optional: when a directory only ships one badge, the same
+// image serves both themes. Alt text stays neutral ("Listed on X"); any
+// grade or rank is whatever the directory's own badge shows, not a claim
+// made here. Links are followed (no rel="nofollow"); the Serverdex free
+// listing check looks for exactly that link.
+interface DirectoryListing {
+  name: string;
+  href: string;
+  badgeLight?: string;
+  badgeDark?: string;
+  width?: number;
+  height?: number;
+  label: { en: string; fr: string };
+  alt: { en: string; fr: string };
+}
+const DIRECTORY_LISTINGS: DirectoryListing[] = [
+  {
+    name: "Serverdex",
+    href: "https://serverdex.io/server/io-github-reverb256-quill?utm_source=badge",
+    badgeLight: "https://serverdex.io/brand/badge.svg",
+    width: 123,
+    height: 40,
+    label: { en: "Serverdex", fr: "Serverdex" },
+    alt: { en: "Listed on Serverdex", fr: "Répertorié sur Serverdex" },
+  },
+  {
+    name: "Glama",
+    href: "https://glama.ai/mcp/servers/maplespike/quill",
+    badgeLight: "https://glama.ai/mcp/servers/maplespike/quill/badges/score.svg",
+    width: 190,
+    height: 20,
+    label: { en: "Glama", fr: "Glama" },
+    alt: { en: "Listed on Glama", fr: "Répertorié sur Glama" },
+  },
+  {
+    name: "MCP Toplist",
+    href: "https://mcptoplist.com/server/io.github.reverb256%2Fquill",
+    badgeLight: "https://mcptoplist.com/badge/io.github.reverb256%2Fquill.svg",
+    width: 230,
+    height: 20,
+    label: { en: "MCP Toplist", fr: "MCP Toplist" },
+    alt: { en: "Listed on MCP Toplist", fr: "Répertorié sur MCP Toplist" },
+  },
+  {
+    name: "Official MCP Registry",
+    href: "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.reverb256%2Fquill",
+    label: { en: "Official MCP Registry", fr: "Registre officiel MCP" },
+    alt: { en: "Listed on the Official MCP Registry", fr: "Répertorié sur le Registre officiel MCP" },
+  },
+  {
+    name: "SourceWeft",
+    href: "https://sourceweft.com/mcp/io.github.reverb256%2Fquill",
+    label: { en: "SourceWeft", fr: "SourceWeft" },
+    alt: { en: "Listed on SourceWeft", fr: "Répertorié sur SourceWeft" },
+  },
+];
+
 const siteUrl = Astro.site?.href ?? `https://quill.maplespike.ca`;
 const pathname = Astro.url.pathname;
 // `build.format: 'file'` makes Astro.url.pathname carry a `.html` suffix and
@@ -206,7 +267,6 @@ const isProductSurface = PRODUCT_SURFACES.some(
             <p class="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
               {i18n.t('footer.tagline')}
             </p>
-            <a href="https://serverdex.io/server/io-github-reverb256-quill?utm_source=badge" class="mt-4 inline-block h-[40px] w-[123px]"><img src="https://serverdex.io/brand/badge-light.svg" alt="Quill — Canadian Government Data (MapleSpike) — listed on Serverdex" width="123" height="40" loading="lazy" class="block dark:hidden"><img src="https://serverdex.io/brand/badge-dark.svg" alt="Quill — Canadian Government Data (MapleSpike) — listed on Serverdex" width="123" height="40" loading="lazy" class="hidden dark:block"></a>
           </div>
           <div>
             <h3 class="mb-3 text-sm font-semibold">{i18n.t('footer.documentation')}</h3>
@@ -264,6 +324,51 @@ const isProductSurface = PRODUCT_SURFACES.some(
               <li><a href="/robots.txt" class="transition-colors hover:text-foreground">robots.txt</a></li>
             </ul>
           </div>
+        </div>
+
+        <div class="mt-10 border-t border-border/40 pt-6">
+          <h3 class="mb-3 text-sm font-semibold">{i18n.t('footer.listed_on')}</h3>
+          <ul class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            {DIRECTORY_LISTINGS.map((listing) => (
+              <li class="flex items-center">
+                {listing.badgeLight ? (
+                  <a
+                    href={listing.href}
+                    aria-label={listing.alt[lang]}
+                    class="inline-block shrink-0"
+                    style={`width:${listing.width}px;height:${listing.height}px`}
+                  >
+                    <img
+                      src={listing.badgeLight}
+                      alt={listing.alt[lang]}
+                      width={listing.width}
+                      height={listing.height}
+                      loading="lazy"
+                      class={listing.badgeDark ? "block h-full w-full object-contain object-left dark:hidden" : "block h-full w-full object-contain object-left"}
+                    />
+                    {listing.badgeDark && (
+                      <img
+                        src={listing.badgeDark}
+                        alt={listing.alt[lang]}
+                        width={listing.width}
+                        height={listing.height}
+                        loading="lazy"
+                        class="hidden h-full w-full object-contain object-left dark:block"
+                      />
+                    )}
+                  </a>
+                ) : (
+                  <a
+                    href={listing.href}
+                    aria-label={listing.alt[lang]}
+                    class="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                  >
+                    {listing.label[lang]}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
         <div class="mt-8 border-t border-border/40 pt-8 text-center text-sm text-muted-foreground">
           {/* 4-bar brand rule — matches Landing.tsx SiteFooter */}
