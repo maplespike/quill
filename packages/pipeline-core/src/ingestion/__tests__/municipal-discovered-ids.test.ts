@@ -1,9 +1,9 @@
 /**
  * Parse and schema checks for the git-tracked municipal ID registry.
  *
- * The file is written by scripts/discover-municipal-ids.ts. This test pins
- * the 2026-11-09 refresh (workflow run 42636962693): schemaVersion 1, and
- * every entry's portal id, including Edmonton 311 `sj7q-iwb5`.
+ * The file is written by scripts/discover-municipal-ids.ts and refreshed by
+ * automation, so this test asserts schema and invariants only. Pinning exact
+ * ids, names, or generatedAt made every legitimate refresh red (#1599).
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,60 +18,6 @@ const REGISTRY_PATH = path.join(
 const SOCRATA_ID = /^[a-z0-9]{4}-[a-z0-9]{4}$/;
 const CKAN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
-
-/** Ids and names from the 2026-11-09 registry. Edmonton 311 changed in that run. */
-const REFRESHED_ENTRIES: Record<string, { id: string; portalType: 'ckan' | 'socrata'; name: string }> = {
-  'https://donnees.montreal.ca|budget': {
-    id: '2b7dcae7-a3e5-4f5d-81de-ccde2c518e55',
-    portalType: 'ckan',
-    name: 'Budget de fonctionnement',
-  },
-  'https://data.edmonton.ca|building-permits': {
-    id: '24uj-dj8v',
-    portalType: 'socrata',
-    name: 'General Building Permits',
-  },
-  'https://data.winnipeg.ca|permits': {
-    id: 'it4w-cpf4',
-    portalType: 'socrata',
-    name: 'Detailed Building Permit Data',
-  },
-  'https://data.winnipeg.ca|311-calls': {
-    id: 'vrzk-mj7v',
-    portalType: 'socrata',
-    name: '311 Call Wait Times',
-  },
-  'https://data.edmonton.ca|311-calls': {
-    id: 'sj7q-iwb5',
-    portalType: 'socrata',
-    name: '311 Call Centre Satisfaction Survey - 2015',
-  },
-  'https://data.edmonton.ca|budget': {
-    id: 'gds5-6aiq',
-    portalType: 'socrata',
-    name: '2012 Budget Consultation Survey - Taxes And Balancing Budget',
-  },
-  'https://data.calgary.ca|budget': {
-    id: 'fqax-i3nz',
-    portalType: 'socrata',
-    name: 'Calgary Open Budget',
-  },
-  'https://data.calgary.ca|permits': {
-    id: 'c2es-76ed',
-    portalType: 'socrata',
-    name: 'Building Permits',
-  },
-  'https://data.calgary.ca|transit': {
-    id: 'hpnd-riq4',
-    portalType: 'socrata',
-    name: 'Calgary Transit Routes',
-  },
-  'https://data.winnipeg.ca|budget': {
-    id: 'hk5w-mj8b',
-    portalType: 'socrata',
-    name: 'Capital Budget - 2014',
-  },
-};
 
 interface RegistryEntry {
   id: string;
@@ -106,10 +52,8 @@ describe('municipal discovered-ids registry', () => {
     assert.equal(Number.isInteger(registry.keptFromPrevious), true);
     assert.ok(registry.discoveries >= 0);
     assert.ok(registry.keptFromPrevious >= 0);
-    assert.equal(registry.discoveries, 10);
-    assert.equal(registry.keptFromPrevious, 0);
+    assert.ok(Object.keys(registry.entries).length > 0);
     assert.equal(Object.keys(registry.entries).length, registry.discoveries + registry.keptFromPrevious);
-    assert.equal(registry.generatedAt, '2026-11-09T14:41:08.809Z');
   });
 
   it('gives every entry a portal id that matches the registry schema', () => {
@@ -145,21 +89,10 @@ describe('municipal discovered-ids registry', () => {
     }
   });
 
-  it('covers the 2026-11-09 entries, including the Edmonton 311 id', () => {
+  it('covers at least one entry per refreshed portal dataset key shape', () => {
     const registry = loadRegistry();
-    assert.deepEqual(Object.keys(registry.entries).sort(), Object.keys(REFRESHED_ENTRIES).sort());
-    for (const [key, expected] of Object.entries(REFRESHED_ENTRIES)) {
-      const entry = registry.entries[key];
-      assert.ok(entry, key);
-      assert.equal(entry.id, expected.id, key);
-      assert.equal(entry.portalType, expected.portalType, key);
-      assert.equal(entry.name, expected.name, key);
-      assert.equal(entry.validated, true, key);
+    for (const key of Object.keys(registry.entries)) {
+      assert.match(key, /^https:\/\/[^|]+\|[a-z0-9-]+$/);
     }
-    assert.equal(registry.entries['https://data.edmonton.ca|311-calls'].id, 'sj7q-iwb5');
-    assert.equal(
-      registry.entries['https://data.edmonton.ca|311-calls'].name,
-      '311 Call Centre Satisfaction Survey - 2015',
-    );
   });
 });
