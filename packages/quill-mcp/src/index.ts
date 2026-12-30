@@ -29,7 +29,8 @@ import { authenticateToken, isCasdoorToken } from './auth/oidc.js';
 import { verifyTenantKeyWithApi } from './auth/tenant-key.js';
 import {
   negotiateFromHeaders,
-  checkStatelessRequest,
+  checkModernRequest,
+  checkOrigin,
   PROTOCOL_VERSION_HEADER,
   type ProtocolNegotiation,
 } from './protocol-version.js';
@@ -318,7 +319,7 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, X-API-Key, Mcp-Session-Id, Last-Event-ID, Mcp-Method, Mcp-Protocol-Version',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, X-API-Key, Mcp-Session-Id, Last-Event-ID, Mcp-Method, Mcp-Name, Mcp-Protocol-Version',
       'Access-Control-Expose-Headers': 'Mcp-Protocol-Version',
       'Access-Control-Max-Age': '86400',
     });
@@ -479,6 +480,12 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
   // The same credential gate as GET /sse. GET is authenticated and then refused:
   // this server does not hold a server-initiated event stream on /mcp.
   if (path === '/mcp') {
+    const originProblem = checkOrigin(req.headers);
+    if (originProblem) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: originProblem }));
+      return;
+    }
     const token = await requireCredential(req, res);
     if (token === undefined) return;
 
@@ -535,15 +542,15 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
       // agree with the body; the negotiated version is echoed back so clients
       // can confirm what they got. Legacy requests are untouched.
       const negotiation: ProtocolNegotiation = negotiateFromHeaders(req.headers);
-      const bodyMethod = (() => {
-        const first = messages[0] as { method?: unknown } | undefined;
-        return first && typeof first === 'object' && typeof first.method === 'string'
-          ? first.method
-          : undefined;
-      })();
-      const statelessProblem = messages.length === 1
-        ? checkStatelessRequest(negotiation, req.headers, bodyMethod)
-        : null;
+      // Modern mode is one request per POST. A batch body must not skip
+      // the header and _meta checks that a single message gets.
+      const statelessProblem = negotiation.stateless && messages.length !== 1
+        ? 'Batch requests are not supported in 2026-07-28 stateless mode'
+        : checkModernRequest(
+            negotiation,
+            req.headers,
+            (messages[0] ?? {}) as { method?: unknown; params?: unknown },
+          );
       if (statelessProblem) {
         res.writeHead(400, {
           'Content-Type': 'application/json',

@@ -17,6 +17,9 @@ import { runWithIdentity } from './context.js';
 import { mcpMetrics, registerMetricTool } from './metrics.js';
 import {
   negotiateProtocolVersion,
+  MODERN_PROTOCOL_VERSION,
+  MODERN_RESOURCE_TTL_MS,
+  KNOWN_PROTOCOL_VERSIONS,
   type ProtocolNegotiation,
 } from './protocol-version.js';
 import { JobManager, JOB_URI_PREFIX, parseJobUri, type JobRecord } from './jobs.js';
@@ -212,6 +215,9 @@ export class McpServer {
     const { method, id, params } = msg;
 
     switch (method) {
+      case 'server/discover':
+        this.handleDiscover(id, send);
+        break;
       case 'initialize':
         this.handleInitialize(id, params, send);
         break;
@@ -334,6 +340,26 @@ export class McpServer {
     }));
   }
 
+  private handleDiscover(
+    id: string | number | undefined,
+    send: (r: JsonRpcResponse) => void,
+  ): void {
+    const modern = negotiateProtocolVersion(MODERN_PROTOCOL_VERSION);
+    const negotiation = modern.modern ? modern : this.negotiation;
+    send(this.result(id ?? null, {
+      supportedVersions: [...KNOWN_PROTOCOL_VERSIONS],
+      protocolVersion: negotiation.version,
+      capabilities: {
+        tools: {},
+        resources: { listChanged: negotiation.modern, subscribe: negotiation.subscriptionsListen },
+        prompts: {},
+        ...(negotiation.subscriptionsListen ? { subscriptions: { listen: true } } : {}),
+      },
+      serverInfo: { name: this.serverName, version: this.serverVersion },
+      ...(negotiation.modern ? { ttlMs: MODERN_RESOURCE_TTL_MS, cacheScope: 'private' } : {}),
+    }));
+  }
+
   private handleToolsList(
     id: string | number | undefined,
     locale: string,
@@ -349,7 +375,10 @@ export class McpServer {
       definitions.push(localized);
     }
 
-    send(this.result(id ?? null, { tools: definitions }));
+    send(this.result(id ?? null, {
+      tools: definitions,
+      ...(this.negotiation.modern ? { ttlMs: MODERN_RESOURCE_TTL_MS, cacheScope: 'private' } : {}),
+    }));
   }
 
   // ── Agent-native surfaces (WS-3) ────────────────────────────────────
