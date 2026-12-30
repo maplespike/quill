@@ -5,6 +5,31 @@ import { withPublisherLicense } from '@maplespike/pipeline-core';
 
 const USER_AGENT = 'MapleSpike/0.2 (+https://maplespike.lan)';
 const CACHE_TTL_MS = 5 * 60 * 1000;
+/** Hard cap on decoded upstream body bytes. December fetch advisories were
+ * unbounded or quadratic reads; a timeout alone does not bound memory. */
+export const MAX_UPSTREAM_BYTES = 10 * 1024 * 1024;
+
+export async function readCappedText(resp: Response, maxBytes = MAX_UPSTREAM_BYTES): Promise<string> {
+  const declared = Number(resp.headers.get('content-length') ?? '');
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new Error(`Upstream response too large (declared ${declared} bytes, max ${maxBytes})`);
+  }
+  if (!resp.body) return '';
+  const reader = resp.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error(`Upstream response too large (max ${maxBytes} bytes)`);
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 export async function fetchJson<T>(url: string, timeoutMs = 10_000, extraHeaders: Record<string, string> = {}): Promise<T> {
   const start = Date.now();
@@ -18,7 +43,7 @@ export async function fetchJson<T>(url: string, timeoutMs = 10_000, extraHeaders
       console.error(`[FETCH] ${new URL(url).host} ${resp.status} ${resp.statusText} — ${elapsed}ms — ${url.split('?')[0]}`);
       throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
     }
-    return resp.json() as Promise<T>;
+    return JSON.parse(await readCappedText(resp)) as T;
   } catch (err) {
     const elapsed = Date.now() - start;
     const host = (() => { try { return new URL(url).host; } catch { return '?'; } })();
@@ -43,7 +68,7 @@ async function fetchText(url: string, timeoutMs = 10_000): Promise<string> {
       console.error(`[FETCH] ${new URL(url).host} ${resp.status} ${resp.statusText} — ${elapsed}ms — ${url.split('?')[0]}`);
       throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
     }
-    return resp.text();
+    return readCappedText(resp);
   } catch (err) {
     const elapsed = Date.now() - start;
     const host = (() => { try { return new URL(url).host; } catch { return '?'; } })();

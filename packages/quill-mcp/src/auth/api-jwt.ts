@@ -58,9 +58,12 @@ export function verifyApiJwt(token: string, secret: string | undefined): ApiJwtC
     const claims = JSON.parse(base64UrlDecode(payload).toString('utf8')) as ApiJwtClaims;
     if (!claims.sub) return null;
     const now = Math.floor(Date.now() / 1000);
-    if (typeof claims.exp === 'number' && claims.exp < now) return null;
-    if (claims.iss && claims.iss !== ISSUER) return null;
-    if (claims.aud && claims.aud !== AUDIENCE) return null;
+    // The API signer always sets exp, iss, and aud. A signed token missing
+    // any of them was not minted for this resource and must not pass by
+    // omission.
+    if (typeof claims.exp !== 'number' || claims.exp < now) return null;
+    if (claims.iss !== ISSUER) return null;
+    if (claims.aud !== AUDIENCE) return null;
     return claims;
   } catch {
     return null;
