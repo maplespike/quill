@@ -8,7 +8,7 @@ import { pick, pickBi, type Bi } from "@/utils/bilingual";
 import McpSetupWizard from "@/components/McpSetupWizard.astro";
 import statsData from "@/data/stats.json";
 
-const platforms: { name: string; description: Bi; setup: string }[] = [
+const platforms: { name: string | Bi; description: Bi; setup: string }[] = [
   {
     name: "Claude Desktop",
     description: {
@@ -98,7 +98,7 @@ const platforms: { name: string; description: Bi; setup: string }[] = [
     setup: "lm_studio_mcp.json",
   },
   {
-    name: "Anything with MCP",
+    name: { en: "Anything with MCP", fr: "Tout outil compatible MCP" },
     description: {
       en: "Any tool that speaks the Model Context Protocol can use MapleSpike. Same config, same tools.",
       fr: "Tout outil qui parle le protocole de contexte de modèle peut utiliser MapleSpike. Même config, mêmes outils.",
@@ -196,7 +196,7 @@ const tb = (bi: Bi) => pickBi(lang, bi);
             <CardHeader className="p-4 pb-2">
               <div class="flex items-center gap-2">
                 <span class="font-mono text-xs text-muted-foreground" aria-hidden="true">[{String(index + 1).padStart(2, "0")}]</span>
-                <CardTitle className="text-base">{p.name}</CardTitle>
+                <CardTitle className="text-base">{typeof p.name === "string" ? p.name : tb(p.name)}</CardTitle>
               </div>
               <CardDescription className="text-xs mt-2 leading-relaxed">{tb(p.description)}</CardDescription>
             </CardHeader>
