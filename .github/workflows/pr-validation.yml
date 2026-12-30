@@ -114,13 +114,14 @@ jobs:
           fi
 
       # ── Check 4: Title starts with conventional commit type ───────
+      # Scope allows digits and hyphens for Dependabot groups such as deps-dev.
       - name: "Conventional commit title check"
         id: title-check
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           failed=false
-          if echo "$PR_TITLE" | grep -qiE "^(feat|fix|chore|refactor|docs|test|ci)(\([a-z]+\))?:"; then
+          if echo "$PR_TITLE" | grep -qiE "^(feat|fix|chore|refactor|docs|test|ci)(\([a-z0-9-]+\))?:"; then
             echo "✅ Title follows conventional commits"
           else
             echo "::error::PR title must start with type: e.g. 'feat: add X (#NNN)'"
