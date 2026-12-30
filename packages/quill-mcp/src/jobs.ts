@@ -32,6 +32,8 @@ export interface JobProgress {
 
 export interface JobRecord {
   id: string;
+  /** Hashed principal that created the job. A job handle is a name, not a capability. */
+  owner?: string;
   tool: string;
   state: JobState;
   createdAt: string;
@@ -61,6 +63,7 @@ export interface JobManagerOptions {
 
 export interface JobStartOptions {
   tool: string;
+  owner?: string;
   runner: JobRunner;
   /** Called on every progress update and on terminal state. */
   onUpdate?: (job: JobRecord, kind: 'progress' | 'done') => void;
@@ -90,6 +93,7 @@ export class JobManager {
     const id = this.idFactory();
     const record: JobRecord = {
       id,
+      owner: options.owner,
       tool: options.tool,
       state: 'running',
       createdAt: new Date(this.now()).toISOString(),
@@ -130,17 +134,24 @@ export class JobManager {
     return record;
   }
 
-  get(id: string): JobRecord | undefined {
-    return this.jobs.get(id);
-  }
-
-  list(): JobRecord[] {
-    return [...this.jobs.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  }
-
-  /** Cancel a running job. Returns the record, or undefined when unknown. */
-  cancel(id: string): JobRecord | undefined {
+  get(id: string, owner?: string): JobRecord | undefined {
     const record = this.jobs.get(id);
+    if (!record) return undefined;
+    // Owner-bound handles: another principal sees the same answer as an
+    // unknown id, so existence does not leak across tenants.
+    if (record.owner !== undefined && record.owner !== owner) return undefined;
+    return record;
+  }
+
+  list(owner?: string): JobRecord[] {
+    return [...this.jobs.values()]
+      .filter(record => record.owner === undefined || record.owner === owner)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  /** Cancel a running job. Returns the record, or undefined when unknown or not owned. */
+  cancel(id: string, owner?: string): JobRecord | undefined {
+    const record = this.get(id, owner);
     if (!record) return undefined;
     if (record.state === 'running' || record.state === 'queued') {
       record.state = 'cancelled';
