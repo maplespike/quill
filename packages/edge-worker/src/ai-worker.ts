@@ -82,7 +82,9 @@ interface AuditEntry {
 
 const EDGE_MODELS = {
   chat: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-  chatFast: '@cf/meta/llama-3.1-8b-instruct',
+  // llama-3.1-8b-instruct was deprecated 2026-05-30; env.AI.run() answers it
+  // with 5028, so the fast tier 503s. Verified live against the AI binding.
+  chatFast: '@cf/openai/gpt-oss-20b',
   embedding: '@cf/baai/bge-base-en-v1.5',
 };
 
@@ -550,7 +552,7 @@ export default {
     const tenant = await validateApiKey(request, env);
     if (!tenant) {
       return jsonResponse(
-        { success: false, error: { code: 'UNAUTHORIZED', message: 'Valid API key required. Get one at https://maplespike.ca/signup' } },
+        { success: false, error: { code: 'UNAUTHORIZED', message: 'Valid API key required. Get one at https://quill.maplespike.ca/signup' } },
         401,
       );
     }
